@@ -13,4 +13,7 @@ function play(b,lag,seed){const s=G.create({lag,seed});while(!s.over){b(s);G.ste
 function rep(nm,b,lag,n){let w=0,h=0,k=0,d=0,ff=0,l=0,full=0;for(let i=1;i<=n;i++){const s=play(b,lag,i),u=s.homes.filter(h=>h.hp).length;w+=s.over.win;h+=u;full+=u===5;k+=s.stats.kills;d+=s.stats.delayed;ff+=s.stats.ff;l+=3-s.units.filter(u=>u.side==='us'&&u.hp>0).length}
  console.log((lag?'LAG  ':'NOLAG'),nm.padEnd(12),'win',(w/n*100).toFixed(0)+'%','homes',(h/n).toFixed(2),'perfect',(full/n*100).toFixed(0)+'%','kills',(k/n).toFixed(1),'delay',(d/n).toFixed(1),'foe-on-foe',(ff/n).toFixed(2),'squads lost',(l/n).toFixed(2))}
 module.exports={honest,random,play};
-if(require.main===module)for(const lag of[true,false]){rep('nothing',()=>{},lag,300);rep('random',random,lag,300);rep('honest20',honest(20),lag,100);rep('honest150',honest(150),lag,60)}
+// 플레이테스트 전장이 두 방식에서 비슷하게 어려운지 본다. node bots.js maps
+function maps(){const P=require('./playtest.js');for(const seed of[...P.MAPS,P.EXTRA])for(const lag of[true,false]){const f=(b,n)=>{let w=0,h=0;for(let i=0;i<n;i++){const s=play(b,lag,seed);w+=s.over.win;h+=s.homes.filter(x=>x.hp).length}return `${(100*w/n).toFixed(0)}% ${(h/n).toFixed(1)}/5`};console.log(`전장 ${seed}`,P.kind(lag),'| random',f(random,300),'| honest20',f(honest(20),60),'| honest150',f(honest(150),10))}}
+if(require.main===module&&process.argv[2]==='maps')maps();
+else if(require.main===module)for(const lag of[true,false]){rep('nothing',()=>{},lag,300);rep('random',random,lag,300);rep('honest20',honest(20),lag,100);rep('honest150',honest(150),lag,60)}
