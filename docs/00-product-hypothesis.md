@@ -7,7 +7,7 @@ Project stage: Harness engineering / combat slice validation
 
 ## 1. One-Line Pitch
 
-A small-unit sci-fi tactics game where the player does not directly control every soldier action, but issues intent-based squad commands that are delayed, distorted, and sometimes broken under battlefield pressure.
+A small-unit sci-fi tactics game where the player schedules squad orders turns ahead on a visible timeline, and wins by pushing the enemy's timeline back.
 
 ---
 
@@ -15,12 +15,12 @@ A small-unit sci-fi tactics game where the player does not directly control ever
 
 The player is not a fast-clicking operator.
 
-The player is a field commander trying to keep a squad coordinated while suppression, morale, distance, and battlefield uncertainty distort the plan.
+The player is a field commander who must commit to orders early, then keep the plan together as hits and new enemies shift the schedule.
 
 The emotional loop is:
 
 ```text
-Plan → Issue Command → Delay → Plan Breaks → Adapt → Recover
+Read Enemy Timeline → Schedule Orders → Get Hit or Surprised → Orders Slip → Reschedule → Recover
 ```
 
 ---
@@ -87,11 +87,11 @@ It is differentiated by the command system.
 
 Core differentiators:
 
-- commands execute after delay
-- delay has visible causes
-- squad morale and suppression affect command reliability
-- drift creates bounded deviation
-- player adapts to command breakdown instead of directly controlling every action
+- orders are scheduled 1 or 2 turns ahead, and nearer turns are locked
+- enemy attacks are visible on the same timeline
+- hits push scheduled orders and attacks back
+- delaying an enemy can make it hit another enemy
+- player orders never fail by chance
 
 ---
 
@@ -104,8 +104,8 @@ The first playable slice must prove one thing:
 The MVP is successful only if players describe failures as:
 
 - “My timing was wrong.”
-- “The squad got suppressed and the plan desynced.”
-- “I should have held before pushing.”
+- “The squad got hit and its orders slipped a turn.”
+- “I should have delayed that attack first.”
 - “I want to try that mission again.”
 
 The MVP fails if players describe failures as:
@@ -121,15 +121,12 @@ The MVP fails if players describe failures as:
 
 ### Include in first slice
 
-- one squad
-- one small map
+- three squads
+- one small map size
 - one mission objective
-- HOLD and PUSH intents first
-- command queue
-- command delay calculation
-- morale
-- suppression
-- bounded drift
+- order timeline with fixed delay per squad
+- visible enemy attacks
+- timeline slip on damage and jamming
 - explainable logs
 
 ### Exclude from first slice
@@ -140,7 +137,7 @@ The MVP fails if players describe failures as:
 - large class system
 - cinematic story
 - faction lore
-- procedural generation
+- procedural generation beyond simple seeded maps
 - multiplayer
 - decorative UI polish
 
@@ -148,9 +145,7 @@ The MVP fails if players describe failures as:
 
 ## 9. Design Principle
 
-The game is not about executing commands perfectly.
-
-It is about what happens when commands break under pressure.
+The game is about committing early and adapting when the schedule shifts.
 
 Every system must support:
 

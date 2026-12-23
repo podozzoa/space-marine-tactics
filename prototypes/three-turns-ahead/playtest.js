@@ -43,7 +43,7 @@
       ...[...QS, ...TEXTS].map(([k, q]) => `${q} ${flat(r.ans[k])}`)].join('\n');
   }
   function report(p) {
-    const out = [`세 턴 뒤 플레이테스트 1, 테스터 ${p.no}번, ${p.games.length}판 완료${p.quit ? ', 중간에 그만둠' : ''}`];
+    const out = [`세 턴 뒤 플레이테스트 2, 테스터 ${p.no}번, ${p.games.length}판 완료${p.quit ? ', 중간에 그만둠' : ''}`];
     if (p.quit && p.left) out.push(`그만둔 때: ${p.left}`);
     p.games.forEach((r, i) => out.push(`[${i + 1}번째 판] ${gameText(r)}`));
     if (p.pending) out.push(`[${p.games.length + 1}번째 판] ${gameText(p.pending)}`);

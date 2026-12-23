@@ -1,7 +1,7 @@
 # Space Marine Squad Tactics – Command Delay Core v2
 
-Status: MVP-ready design reference
-Use: High-level design companion to the validation harness and combat spec
+Status: superseded on 2026-12-23, kept for history only
+Use: Do not implement from this file. The current rules are in `02-combat-spec.md`.
 
 ---
 

@@ -13,11 +13,11 @@ Players feel pressure from delayed execution, not input lag.
 ### H2: Delay is explainable
 Players can identify why a command was delayed.
 
-### H3: Drift feels fair
-Players perceive outcomes as influenced, not random.
+### H3: Timeline slips feel fair
+Players see why orders or attacks moved, and do not blame luck.
 
 ### H4: Squad-level thinking emerges
-Players think in terms of intent, not unit actions.
+Players think about how squads combine across turns, not one squad at a time.
 
 ---
 
@@ -38,28 +38,27 @@ Players think in terms of intent, not unit actions.
 - Player reports "controls feel slow"
 - Player cannot explain delay cause
 - Outcomes feel random
-- Player focuses only on unit micromanagement
+- Player plans only the nearest open turn
 
 ---
 
 ## Metrics to Log
 
-- issued_turn
-- execute_turn
-- delay_total
-- delay_breakdown (morale/suppression/comms)
-- command_success / ignored / delayed
-- drift_triggered (bool)
-- morale_before / after
-- suppression_before / after
+- mode (with delay / without delay)
+- map seed
+- result, turns survived, shelters standing
+- order edits
+- turns of enemy delay caused
+- enemies hit by other enemies
+- squads lost
 
 ---
 
 ## Experiment Setup
 
-- 1 map
-- 3 units
-- 2 enemy types
+- seeded 8x8 maps
+- 3 squads
+- 3 enemy types
 - 5 playthroughs per tester
 
 ---

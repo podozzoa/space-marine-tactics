@@ -1,90 +1,34 @@
-# Test Cases – Command System
+# Test Cases – Command Timeline
+
+Rules are in `02-combat-spec.md`. Automated tests are in `prototypes/three-turns-ahead/engine.test.js`.
 
 ---
 
-## Test 1: Base Delay
+## Covered by automated tests
 
-Input:
-- distance = 0
-- morale = 100
-- suppression = 0
-
-Expected:
-delay = 1
-
----
-
-## Test 2: Distance Delay
-
-distance = 10
-
-Expected:
-delay = 1 + 2
+| # | Case | Expected |
+|---|---|---|
+| 1 | Same map and same plan | Same result |
+| 2 | Turn 1, order for Assault | Turn 1 locked, turn 2 open |
+| 3 | Turn 1, order for Artillery | Turn 2 locked, turn 3 open |
+| 4 | No-delay mode, turn 1 | Turn 1 open |
+| 5 | Enemy with an announced attack is hit | Attack moves 1 turn later |
+| 6 | Enemy with an announced attack is jammed | Attack moves 2 turns later |
+| 7 | Squad is hit | Its future orders move 1 turn later |
+| 8 | Enemy attack lands on another enemy | That enemy takes damage |
+| 9 | Enemy is pushed into a pit | Enemy is destroyed |
+| 10 | Two enemies attack in one turn | They act in label order, and the on-screen list matches |
+| 11 | Squad is hit twice in one turn | Orders move only 1 turn |
+| 12 | Generated maps, no orders given | At most 2 shelter damage by the end of turn 3, same terrain in both modes |
 
 ---
 
-## Test 3: Suppression Delay
+## Not yet automated
 
-suppression = 60
-
-Expected:
-+1 delay
-
----
-
-## Test 4: Morale Delay
-
-morale = 30
-
-Expected:
-+1 delay
-
----
-
-## Test 5: Command Execution
-
-issued_turn = 1
-delay = 2
-
-Expected:
-execute_turn = 3
-
----
-
-## Test 6: Drift Trigger
-
-suppression = 70
-
-Expected:
-drift possible
-
----
-
-## Test 7: Failure Condition
-
-morale = 10
-
-Expected:
-command ignored chance active
-
----
-
-## Test 8: Determinism
-
-Same input:
-→ same output (without drift)
-
----
-
-## Test 9: Drift Variance
-
-Same input + drift:
-→ bounded variation only
-
----
-
-## Test 10: Explainability
-
-Log must include:
-- delay reason
-- drift reason
+| # | Case | Expected |
+|---|---|---|
+| 13 | Enemy is hit and jammed in one turn | Attack moves 3 turns later |
+| 14 | Order slips past turn 8 | Order never runs |
+| 15 | Unit stands on a landing tile | Unit takes 1 damage, arrival is blocked |
+| 16 | Third shelter falls on turn 8 | Loss, not win |
+| 17 | Squad orders slip | Log states the reason |
