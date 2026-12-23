@@ -23,6 +23,15 @@ Player orders never fail or drift by chance.
 - Loss: 3 shelters destroyed, or all squads down
 - Win: turn 8 ends without a loss
 
+### Map fairness
+
+A generated map is used only if, when the player gives no orders:
+
+- the shelters lose 1 or 2 HP in total by the end of turn 3
+- the battle is lost, but not before turn 7
+
+At most 2 shelters may stand in the top 4 rows, on the enemy side. If 400 attempts find no such map, the next valid map is used.
+
 ---
 
 ## Squads
@@ -31,9 +40,9 @@ Each squad has 3 HP. One order is an optional move followed by an optional actio
 
 | Squad | Lead | Move | Action |
 |---|---|---|---|
-| Assault (돌격조) | 1 | 3 | Charge: dash up to 3 tiles in a line, deal 1 damage to the unit it meets and push it 1 tile |
+| Assault (돌격조) | 1 | 4 | Charge: dash up to 3 tiles in a line, deal 1 damage to the unit it meets and push it 1 tile |
 | Artillery (포격조) | 2 | 2 | Shell: range 2-5, 2 damage on the target tile, 1 damage to units on the 4 adjacent tiles |
-| Signals (통신조) | 1 | 3 | Jam: range 1-4, delay an enemy's announced attack by 2 turns |
+| Signals (통신조) | 1 | 3 | Jam: range 1-3, delay an enemy's announced attack by 2 turns |
 
 Squad actions can also damage friendly squads. Shells and pushes can damage shelters.
 
@@ -82,15 +91,16 @@ An enemy without a pending attack moves at the start of a turn, then announces a
 
 ### Arrivals
 
-The battle starts with 3 biters and 1 spitter. Landing tiles are shown at the start of the turn, and enemies land at its end.
+The battle starts with 1 biter and 1 spitter. Landing tiles are shown at the start of the turn, and enemies land at its end.
 
 | Turn | Arrivals |
 |---|---|
-| 2 | biter, spitter |
-| 3 | biter |
-| 4 | brute, biter |
-| 5 | spitter, biter |
-| 6 | biter, biter |
+| 1 | biter |
+| 2 | brute, biter |
+| 3 | biter, biter |
+| 4 | spitter, brute |
+| 5 | biter, biter, biter |
+| 6 | biter, biter, biter |
 
 A unit standing on a landing tile takes 1 damage and blocks that arrival.
 
@@ -107,10 +117,12 @@ A unit standing on a landing tile takes 1 damage and blocks that arrival.
 ## Turn Order
 
 1. Squad orders for this turn: Assault, Artillery, Signals
-2. Enemy attacks due this turn
+2. Enemy attacks due this turn, in order of arrival. Each enemy carries a label (가, 나, 다 ...) that shows this order
 3. Arrivals
 4. Loss and win check
 5. Next turn begins: enemies without a pending attack move and announce, new landing tiles appear
+
+The screen lists these steps in order for the selected turn, and highlights the current step during playback.
 
 If an order's destination is unreachable, the squad moves to the closest reachable tile. If a target is out of range, the action does nothing. Both are logged.
 
@@ -127,5 +139,5 @@ If an order's destination is unreachable, the squad moves to the closest reachab
 ## Open Questions for Playtesting
 
 - Does the fixed delay feel tense or slow?
-- Is it too easy for careful players? The most careful bot won 60 of 60 maps.
+- Is it too easy for careful players? Careful bots still win over 90% of games, although fewer shelters survive.
 - Is pressure missing? If so, test a visible, non-random suppression rule next.
