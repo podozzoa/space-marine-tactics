@@ -42,3 +42,22 @@ test('구덩이로 밀린 적은 쓰러진다', () => {
   const s = blank([us('A', 3, 5), us('B', 0, 0), us('C', 1, 0), foe('e1', 'brute', 3, 3, null)]); s.pits = [[3, 2]];
   s.plan.A[1] = { act: { dir: 0 } }; G.step(s, true); assert.equal(G.get(s, 'e1').hp, 0);
 });
+test('적은 가나다 순서로 공격하고, 순서 목록이 실제 순서와 같다', () => {
+  const s = blank([us('A', 0, 0), us('B', 1, 0), us('C', 3, 5), foe('e1', 'biter', 3, 3, { dir: 1, at: 1 }), foe('e2', 'biter', 5, 3, { dir: 3, at: 1 })]);
+  s.plan.A[1] = { move: { x: 0, y: 1 } };
+  const q = G.sequence(G.step(s, true));
+  assert.deepEqual(q.map(x => x.who), ['돌격조', '가 물어뜯는 놈', '나 물어뜯는 놈']);
+  assert.deepEqual(q[1].out, ['빗나감']);
+});
+test('한 턴에 두 번 맞아도 명령은 1턴만 밀린다', () => {
+  const s = blank([us('A', 3, 3), us('B', 0, 0), us('C', 1, 0), foe('e1', 'biter', 3, 2, { dir: 2, at: 1 }), foe('e2', 'biter', 3, 4, { dir: 0, at: 1 })]);
+  s.plan.A[2] = { move: { x: 4, y: 3 } }; G.step(s, true); assert.deepEqual(Object.keys(s.plan.A), ['3']);
+});
+test('시작부터 기운 전장은 나오지 않고, 두 방식의 지형이 같다', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const s = G.create({ seed }), z = G.create({ seed, lag: false }), hp = x => x.homes.reduce((a, h) => a + h.hp, 0);
+    assert.deepEqual([s.homes, s.rocks, s.pits], [z.homes, z.rocks, z.pits]);
+    while (!s.over && s.turn <= 3) G.step(s);
+    assert.ok(hp(s) >= 8, `전장 ${seed}`);
+  }
+});

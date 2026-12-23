@@ -36,15 +36,17 @@ header{display:flex;align-items:center;gap:12px}h1{font:400 26px/1 "Black Han Sa
 #tl .c.full{background:#0d4a4a;border-color:#1f8a83;color:#fff}#tl .c.lock.full{background:repeating-linear-gradient(135deg,#0d3a3c 0 6px,#0a2f33 6px 12px);border-color:transparent}
 #tl .c.sel{border-color:#fff}#tl .c.first:not(.full):not(.sel){border-color:var(--us);border-style:dashed;color:var(--us)}
 #tl .f,#tl .r.f{min-height:26px}#tl .f{background:none;color:var(--foe);font-weight:700;font-size:15px}
-#pre{margin:0;padding:0;list-style:none;font-size:14.5px;min-height:44px}#pre .good{color:var(--us)}#pre .bad{color:#ffa79c}
-#foot{display:grid;grid-template-columns:1fr;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:6px 0}
+#seqh{margin:4px 0 0;font-size:14.5px;font-weight:700}#pre{margin:0;padding:0;list-style:none;font-size:14.5px;min-height:44px}#pre li{padding:3px 8px;border-left:3px solid var(--line)}#pre .us{border-color:var(--us)}#pre .foe{border-color:var(--foe)}#pre b{margin-right:6px}#pre .good span{color:var(--us)}#pre .bad span{color:#ffa79c}#pre .cur{background:#57233a}#pre .done{opacity:.55}#fore{margin:0;font-size:14.5px;color:var(--dim)}
+#foot.run{position:static}#foot{display:grid;grid-template-columns:1fr;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:6px 0}
 details{font-size:14.5px;color:var(--dim)}summary{cursor:pointer;min-height:36px}#log{margin:0;padding-left:18px;max-height:200px;overflow:auto}
 </style>
 <section id="side">
 <div id="acts"></div>
 <p id="coach" aria-live="polite"></p>
 <div id="tl"></div>
-<ul id="pre"></ul>
+<p id="seqh"></p>
+<ol id="pre"></ol>
+<p id="fore"></p>
 <div id="foot"><button class="btn go" id="end"></button></div>
 <details><summary>지난 기록</summary><ol id="log"></ol></details>
 </section>
@@ -59,11 +61,12 @@ dialog label{display:block;font-weight:600;margin:0 0 12px}dialog textarea,dialo
 <p>8턴 동안 대피소를 지키세요. 5곳 중 3곳이 무너지면 집니다.</p>
 <dl><dt>빨간 칸</dt><dd>적이 때릴 자리입니다. 숫자는 때리는 턴입니다.</dd>
 <dt>시간표</dt><dd>분대마다 한 턴에 이동 한 번, 행동 한 번을 예약합니다. <span data-lag>빗금 친 칸은 이미 명령이 나가서 고칠 수 없습니다.</span><span data-now>이번 턴 명령도 진행하기 전까지 고칠 수 있습니다.</span></dd>
+<dt>순서</dt><dd>한 턴은 돌격조, 포격조, 통신조, 적 공격, 상륙 순서로 진행됩니다. 적은 이름표의 가, 나, 다 순서로 공격합니다. 그 뒤 공격을 마친 적이 움직여 다음 공격을 예고합니다.</dd>
 <dt>밀림</dt><dd>적을 때리면 그 공격이 1턴 밀립니다. 우리 분대도 맞으면 예약한 명령이 1턴 밀립니다.</dd>
 </dl>
 <details><summary>분대와 활용법 보기</summary><dl><dt>돌격조</dt><dd>직선으로 돌진해 피해 1을 주고 한 칸 밀어냅니다. 밀린 적은 공격 자리도 함께 옮겨집니다. <span data-lag>다음 턴부터 명령할 수 있습니다.</span></dd>
 <dt>포격조</dt><dd>2~5칸 거리에 피해 2, 그 주변 네 칸의 부대에 피해 1을 줍니다. <span data-lag>다다음 턴부터 명령할 수 있습니다.</span></dd>
-<dt>통신조</dt><dd>4칸 안에 있는 적의 공격을 2턴 미룹니다. <span data-lag>다음 턴부터 명령할 수 있습니다.</span></dd>
+<dt>통신조</dt><dd>3칸 안에 있는 적의 공격을 2턴 미룹니다. <span data-lag>다음 턴부터 명령할 수 있습니다.</span></dd>
 <dt>활용</dt><dd>적은 서로를 때릴 수 있고, 구덩이로 밀면 바로 쓰러집니다. 상륙 지점에 서 있으면 피해 1을 받고 상륙을 막습니다.</dd></dl></details>
 <div class="row"><button class="btn go" data-close>시작하기</button></div>
 <div class="row" id="quitrow" hidden><button class="btn" id="quit">그만하고 결과 보내기</button></div>
@@ -102,7 +105,7 @@ function units(st) {
   return st.units.filter(u => u.hp > 0).map(u => {
     const on = sel && u.id === sel.id;
     let pip = ''; for (let i = 0; i < u.max; i++) pip += `<rect x="${50 - u.max * 8 + i * 16 + 1}" y="90" width="13" height="8" rx="2" fill="${i < u.hp ? (u.side === 'us' ? '#4fe0cf' : '#ffd23f') : '#0007'}"/>`;
-    return `<g class="unit" data-u="${u.id}" style="transform:translate(${u.x * 100}px,${u.y * 100}px)">${on ? '<rect x="5" y="5" width="90" height="90" rx="14" fill="none" stroke="#fff" stroke-width="5"/>' : ''}${ART[u.side === 'us' ? u.id : u.type]}${pip}</g>`;
+    return `<g class="unit" data-u="${u.id}" style="transform:translate(${u.x * 100}px,${u.y * 100}px)">${on ? '<rect x="5" y="5" width="90" height="90" rx="14" fill="none" stroke="#fff" stroke-width="5"/>' : ''}${ART[u.side === 'us' ? u.id : u.type]}${pip}${u.side === 'foe' ? `<rect x="3" y="4" width="34" height="34" rx="9" fill="#250b15" stroke="#ffd23f" stroke-width="2"/><text x="20" y="30" text-anchor="middle" font-size="24" font-weight="700" fill="#ffd23f">${G.tagOf(u.id)}</text>` : ''}</g>`;
   }).join('');
 }
 function ground(st) {
@@ -160,28 +163,35 @@ function panel(o, u, ed) {
   const from = Math.max(1, Math.min(s.turn, G.LAST - 3)), cols = [0, 1, 2, 3].map(i => from + i);
   let h = '<span></span>' + cols.map(c => `<button class="h ${c === t ? 'on' : ''}" data-t="${c}" ${c < s.turn ? 'disabled' : ''}>${c === s.turn ? '지금' : c + '턴'}</button>`).join('');
   for (const id of IDS) {
-    const dead = G.get(s, id).hp <= 0; h += `<button class="r ${dead ? 'dead' : ''}" data-s="${id}">${G.SQUAD[id].name}</button>`;
+    const dead = G.get(s, id).hp <= 0; h += `<button class="r ${dead ? 'dead' : ''}" data-s="${id}">${IDS.indexOf(id) + 1} ${G.SQUAD[id].name}</button>`;
     for (const c of cols) { const p = s.plan[id][c], can = G.canEdit(s, id, c), first = c === s.turn + G.lead(s, id) && can;
       h += `<button class="c ${can ? '' : 'lock'} ${p ? 'full' : ''} ${first ? 'first' : ''} ${sel && sel.id === id && sel.t === c ? 'sel' : ''}" data-c="${id}${c}" aria-label="${G.SQUAD[id].name} ${c}턴 ${p ? '명령 있음' : can ? '비어 있음' : '고칠 수 없음'}" ${can || p ? '' : 'disabled'}>${p ? [p.move && '이동', p.act && G.SQUAD[id].act].filter(Boolean).join('<br>') : can ? '+' : ''}</button>`; }
   }
-  h += '<span class="r f">적 공격</span>' + cols.map(c => { const n = s.units.filter(u => u.side === 'foe' && u.hp > 0 && u.atk && u.atk.at === c).length; return `<span class="f">${n ? n + '회' : ''}</span>`; }).join('');
+  h += '<span class="r f">4 적 공격</span>' + cols.map(c => `<span class="f">${s.units.filter(u => u.side === 'foe' && u.hp > 0 && u.atk && u.atk.at === c).map(u => G.tagOf(u.id)).join('·')}</span>`).join('');
   $('tl').innerHTML = h;
   const has = sel && sel.id;
   $('acts').innerHTML = ed ? `<button class="btn" data-m="move" aria-pressed="${mode === 'move'}">이동</button><button class="btn" data-m="act" aria-pressed="${mode === 'act'}">${G.SQUAD[sel.id].act}</button><button class="btn" data-m="del" ${o ? '' : 'disabled'}>지우기</button>` : '';
   // 이 턴에 벌어질 일
-  let lines = [];
-  if (!view.over) { const c = G.look(s, t); if (c.turn === t && !c.over) { const ev = G.step(c, true); lines = ev.filter(e => e.k === 'log'); } }
-  const uniq = [...new Map(lines.map(l => [l.t, l])).values()].slice(0, 4);
-  $('pre').innerHTML = uniq.length ? uniq.map(l => `<li class="${l.tone}">${t}턴 예상: ${l.t}</li>`).join('') : `<li>${t}턴에는 아직 보이는 피해가 없습니다.</li>`;
+  if (!busy) {
+    const c = G.look(s, t); let q = [];
+    if (c.turn === t && !c.over) q = G.sequence(G.step(c, true));
+    if (t === s.turn && s.spawns.length) q.push({ k: 'land', who: '적 상륙', did: [], out: [`${s.spawns.length}마리`], tone: '' });
+    $('seqh').textContent = `${t}턴에 일어날 순서`; steps(q);
+    const f = G.look(s, G.LAST + 1), n = x => x.homes.filter(h => h.hp).length;
+    $('fore').textContent = s.over ? '' : `지금 보이는 공격만 계산하면 대피소 ${n(s)}곳 중 ${n(f)}곳이 남습니다.`;
+  }
   const todo = IDS.filter(id => { const f = s.turn + G.lead(s, id); return G.canEdit(s, id, f) && !s.plan[id][f]; });
   $('coach').textContent = busy ? '명령이 실행되고 있습니다.' : !has ? (t === s.turn ? '지금 전장입니다. 시간표의 + 칸을 눌러 명령을 예약하세요.' : `${t}턴이 시작될 때의 예상 모습입니다. 적의 새 움직임은 아직 모릅니다.`)
     : u.hp <= 0 ? '이 분대는 움직일 수 없습니다.' : !ed ? `${G.SQUAD[sel.id].name}의 ${t}턴 명령은 이미 나가서 고칠 수 없습니다.`
     : mode === 'move' ? `${G.SQUAD[sel.id].name}가 ${t}턴에 갈 칸을 고르세요. 제자리도 됩니다.`
     : sel.id === 'A' ? '돌진할 방향의 칸을 고르세요.' : sel.id === 'B' ? '포격할 칸을 고르세요. 주변 네 칸의 부대도 다칩니다.' : (opts.length ? '교란할 적을 고르세요. 공격이 2턴 밀립니다.' : '여기서는 교란할 적이 닿지 않습니다. 이동 칸을 바꿔 보세요.');
-  $('end').disabled = busy; $('end').textContent = s.over ? '결과 보기' : todo.length ? `${s.turn}턴 진행 (빈 명령 ${todo.length}개)` : `${s.turn}턴 진행`;
+  $('foot').classList.toggle('run', busy); $('end').disabled = busy; $('end').textContent = s.over ? '결과 보기' : todo.length ? `${s.turn}턴 진행 (빈 명령 ${todo.length}개)` : `${s.turn}턴 진행`;
   $('log').innerHTML = s.log.slice(-40).reverse().map(l => `<li value="${l.turn}">${l.t}</li>`).join('');
   $('swap').textContent = $('swap2').textContent = P.kind(!s.lag);
   for (const n of document.querySelectorAll('[data-lag]')) n.hidden = !s.lag; for (const n of document.querySelectorAll('[data-now]')) n.hidden = s.lag;
+}
+function steps(q, cur = -1) { // 행동 순서 목록. cur는 재생 중인 줄
+  $('pre').innerHTML = q.length ? q.map((x, i) => `<li class="${x.k === 'order' ? 'us' : 'foe'} ${x.tone} ${i === cur ? 'cur' : i < cur ? 'done' : ''}"><b>${i + 1}. ${x.who}</b>${x.did.join(', ')}${x.out.length ? ` <span>${x.did.length ? '→ ' : ''}${x.out.join(', ')}</span>` : ''}</li>`).join('') : '<li>보이는 행동이 없습니다.</li>';
 }
 const choose = (id, t) => { sel = { id, t }; mode = s.plan[id][t] && s.plan[id][t].move ? 'act' : 'move'; draw(); };
 function firstCell() { for (const id of ['A', 'C', 'B']) { const t = s.turn + G.lead(s, id); if (G.canEdit(s, id, t) && !s.plan[id][t]) return choose(id, t); } sel = { t: s.turn }; draw(); }
@@ -189,11 +199,14 @@ function firstCell() { for (const id of ['A', 'C', 'B']) { const t = s.turn + G.
 const pop = (x, y, t, c) => { const g = el(`<text x="${cx(x)}" y="${cx(y)}" text-anchor="middle" font-size="46" font-weight="700" fill="${c}" stroke="#250b15" stroke-width="9" paint-order="stroke">${t}</text>`, $('fx')); g.animate && !still && g.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-46px)', opacity: 0 }], { duration: 900, fill: 'forwards' }); };
 async function run() {
   if (busy) return; if (s.over) { if (rec) showResult(); return; } busy = true; sel = { t: s.turn }; draw();
-  const from = G.clone(s), ev = G.step(s), pos = new Map(from.units.map(u => [u.id, u]));
+  const from = G.clone(s), ev = G.step(s), pos = new Map(from.units.map(u => [u.id, u])), q = G.sequence(ev); let at = -1;
+  $('seqh').textContent = `${from.turn}턴 진행 중`; $('fore').textContent = ''; steps(q);
   const node = id => $('board').querySelector(`[data-u="${id}"]`);
   for (const e of ev) {
     const n = e.id && node(e.id), p = e.id && pos.get(e.id);
-    if (e.k === 'move' && n) for (const c of e.path) { n.style.transform = `translate(${c.x * 100}px,${c.y * 100}px)`; if (p) { p.x = c.x; p.y = c.y; } await wait(e.dash || e.push ? 110 : 190); }
+    if (e.k === 'order' || e.k === 'bite' || e.k === 'land') { steps(q, ++at); await wait(260); }
+    if (e.k === 'think') { steps(q, q.length); $('seqh').textContent = '적이 움직이고 다음 공격을 예고합니다'; await wait(260); }
+    else if (e.k === 'move' && n) for (const c of e.path) { n.style.transform = `translate(${c.x * 100}px,${c.y * 100}px)`; if (p) { p.x = c.x; p.y = c.y; } await wait(e.dash || e.push ? 110 : 190); }
     else if (e.k === 'shell' || e.k === 'jam') { const a = pos.get(e.id); const g = el(`<path d="M${cx(a.x)} ${cx(a.y)}Q${(cx(a.x) + cx(e.at.x)) / 2} ${Math.min(cx(a.y), cx(e.at.y)) - 120} ${cx(e.at.x)} ${cx(e.at.y)}" fill="none" stroke="#4fe0cf" stroke-width="9" ${e.k === 'jam' ? 'stroke-dasharray="6 12"' : ''}/><circle cx="${cx(e.at.x)}" cy="${cx(e.at.y)}" r="44" fill="#4fe0cf88"/>`, $('fx')); await wait(380); g.remove(); }
     else if (e.k === 'bite') { const a = pos.get(e.id), z = e.cells[e.cells.length - 1]; if (!z) continue; const g = el(`<path d="M${cx(a.x)} ${cx(a.y)}L${cx(z.x)} ${cx(z.y)}" stroke="#ff8a3c" stroke-width="16" stroke-linecap="round"/>` + e.cells.map(c => `<circle cx="${cx(c.x)}" cy="${cx(c.y)}" r="42" fill="#ff3b2faa"/>`).join(''), $('fx')); await wait(320); g.remove(); }
     else if (e.k === 'hurt') { pop(e.x, e.y, '-' + e.dmg, '#ffd23f'); await wait(200); }
@@ -221,7 +234,7 @@ async function copy(text, btn, box) {
   try { await navigator.clipboard.writeText(text); btn.textContent = '복사했습니다'; }
   catch { box.hidden = false; box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} btn.textContent = ok ? '복사했습니다' : '아래 글을 직접 복사해 주세요'; }
 }
-const soloReport = () => `세 턴 뒤 시험판 1, 이번 접속 ${runs}판째\n${P.gameText(rec)}`;
+const soloReport = () => `세 턴 뒤 시험판 2, 이번 접속 ${runs}판째\n${P.gameText(rec)}`;
 function fresh(seed, lag) { s = G.create({ seed, lag }); busy = false; rec = null; t0 = Date.now(); for (const d of document.querySelectorAll('dialog[open]')) d.close(); firstCell(); }
 
 // ---- 테스터 진행 ----
