@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>세 턴 뒤</title>
+<meta name="claude:search" content="턴제 전술 게임의 시험판. 적의 공격 턴이 미리 보이는 8x8 전장에서 세 분대의 명령을 시간표에 채워 대피소를 지킨다. 가까운 턴의 명령은 고칠 수 없고, 적을 때리거나 교란하면 공격이 뒤로 밀린다. 붉은 흙빛 지도와 시간표로 된 휴대폰용 전략 게임, turn-based tactics.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#35121f;--deep:#250b15;--line:#6b3144;--ink:#fff4ee;--dim:#dcb3ad;--us:#4fe0cf;--foe:#ffd23f;--bad:#ff6b5e;--soil:#c65a3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Noto Sans CJK KR",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn{min-height:46px;padding:0 16px;border-radius:10px;background:#57233a;font-weight:600}.btn.go{background:var(--us);color:#062a28;font-weight:700}.btn[aria-pressed=true]{background:var(--ink);color:var(--deep)}.btn:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-playtest>
+<style>
+main{max-width:1080px;margin:auto;padding:8px 12px 20px;display:grid;gap:8px}
+header{display:flex;align-items:center;gap:12px}h1{font:400 26px/1 "Black Han Sans","Noto Sans CJK KR",sans-serif;margin:0;flex:1}
+#turn,#round{font-weight:700;white-space:nowrap}#round{color:var(--dim)}#round:empty{display:none}[hidden]{display:none!important}#homes{display:flex;gap:3px}#homes svg{width:22px;height:22px}
+#board{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:var(--soil);user-select:none;-webkit-user-select:none}
+.unit{transition:transform .22s ease-in-out}.tap{cursor:pointer}
+@media(max-width:480px){header{gap:8px}h1{font-size:22px;white-space:nowrap}#homes{gap:2px}#homes svg{width:17px;height:17px}}
+@media(min-width:820px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}header{grid-column:1/-1}#left{grid-row:2/span 4}}
+</style>
+<main>
+<header><h1>세 턴 뒤</h1><span id="homes" role="img"></span><span id="round"></span><span id="turn"></span><button class="btn" id="help">규칙</button></header>
+<section id="left"><svg id="board" viewBox="0 0 800 800" role="group" aria-label="전장"></svg></section>
+<style>
+#side{display:grid;gap:8px}
+#coach{margin:0;min-height:23px;line-height:1.4;font-size:15px}
+#acts{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+#tl{display:grid;grid-template-columns:74px repeat(4,minmax(0,1fr));gap:4px;font-size:14px}
+#tl>*{min-height:42px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:3px;text-align:center;line-height:1.15}
+#tl .h{min-height:32px;font-weight:700;background:none;color:var(--dim)}#tl .h.on{background:var(--ink);color:var(--deep)}
+#tl .r{justify-content:flex-start;font-weight:700;color:var(--us)}#tl .r.dead{color:var(--dim);text-decoration:line-through}#tl .r.f{color:var(--foe)}
+#tl .c{background:var(--deep);border:2px solid var(--line);font-weight:600}#tl .c.lock{border-color:transparent;background:repeating-linear-gradient(135deg,#250b15 0 6px,#33101e 6px 12px);color:var(--dim);cursor:default}
+#tl .c.full{background:#0d4a4a;border-color:#1f8a83;color:#fff}#tl .c.lock.full{background:repeating-linear-gradient(135deg,#0d3a3c 0 6px,#0a2f33 6px 12px);border-color:transparent}
+#tl .c.sel{border-color:#fff}#tl .c.first:not(.full):not(.sel){border-color:var(--us);border-style:dashed;color:var(--us)}
+#tl .f,#tl .r.f{min-height:26px}#tl .f{background:none;color:var(--foe);font-weight:700;font-size:15px}
+#seqh{margin:4px 0 0;font-size:14.5px;font-weight:700}#pre{margin:0;padding:0;list-style:none;font-size:14.5px;min-height:44px}#pre li{padding:3px 8px;border-left:3px solid var(--line)}#pre .us{border-color:var(--us)}#pre .foe{border-color:var(--foe)}#pre b{margin-right:6px}#pre .good span{color:var(--us)}#pre .bad span{color:#ffa79c}#pre .cur{background:#57233a}#pre .done{opacity:.55}#fore{margin:0;font-size:14.5px;color:var(--dim)}
+#foot.run{position:static}#foot{display:grid;grid-template-columns:1fr;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:6px 0}
+details{font-size:14.5px;color:var(--dim)}summary{cursor:pointer;min-height:36px}#log{margin:0;padding-left:18px;max-height:200px;overflow:auto}
+</style>
+<section id="side">
+<div id="acts"></div>
+<p id="coach" aria-live="polite"></p>
+<div id="tl"></div>
+<p id="seqh"></p>
+<ol id="pre"></ol>
+<p id="fore"></p>
+<div id="foot"><button class="btn go" id="end"></button></div>
+<details><summary>지난 기록</summary><ol id="log"></ol></details>
+</section>
+</main>
+<style>
+dialog{border:0;border-radius:16px;background:#fff;color:#2a0c17;padding:22px;width:min(560px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto}dialog::backdrop{background:#1b0710cc}
+dialog h2{font:400 30px/1.1 "Black Han Sans","Noto Sans CJK KR",sans-serif;margin:0 0 10px}dialog p{margin:0 0 10px}dialog details{color:inherit;margin:0 0 12px}dialog summary{font-weight:700;min-height:44px;line-height:44px}dialog dl{margin:0 0 14px;display:grid;grid-template-columns:96px 1fr;gap:6px 10px}dt{font-weight:700}dd{margin:0}
+dialog .btn{background:#f1dcd8;color:#2a0c17}dialog .btn.go{background:#0b7a72;color:#fff}dialog .btn[aria-pressed=true]{background:#2a0c17;color:#fff}.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:600;padding:0 0 6px}
+dialog label{display:block;font-weight:600;margin:0 0 12px}dialog textarea,dialog input{display:block;width:100%;margin-top:6px;padding:10px;font:inherit;font-weight:400;color:inherit;background:#fff;border:2px solid #b98f8b;border-radius:10px}dialog input{width:120px}dialog textarea:focus-visible,dialog input:focus-visible{outline:3px solid #0b7a72}dialog .btn:focus-visible{outline-color:#0b7a72}.need{color:#a3182b;font-weight:600}.need:empty{display:none}
+</style>
+<dialog id="rules"><h2>세 턴 뒤를 지휘하세요</h2>
+<p>8턴 동안 대피소를 지키세요. 5곳 중 3곳이 무너지면 집니다.</p>
+<dl><dt>빨간 칸</dt><dd>적이 때릴 자리입니다. 숫자는 때리는 턴입니다.</dd>
+<dt>시간표</dt><dd>분대마다 한 턴에 이동 한 번, 행동 한 번을 예약합니다. <span data-lag>빗금 친 칸은 이미 명령이 나가서 고칠 수 없습니다.</span><span data-now>이번 턴 명령도 진행하기 전까지 고칠 수 있습니다.</span></dd>
+<dt>순서</dt><dd>한 턴은 돌격조, 포격조, 통신조, 적 공격, 상륙 순서로 진행됩니다. 적은 이름표의 가, 나, 다 순서로 공격합니다. 그 뒤 공격을 마친 적이 움직여 다음 공격을 예고합니다.</dd>
+<dt>밀림</dt><dd>적을 때리면 그 공격이 1턴 밀립니다. 우리 분대도 맞으면 예약한 명령이 1턴 밀립니다.</dd>
+</dl>
+<details><summary>분대와 활용법 보기</summary><dl><dt>돌격조</dt><dd>직선으로 돌진해 피해 1을 주고 한 칸 밀어냅니다. 밀린 적은 공격 자리도 함께 옮겨집니다. <span data-lag>다음 턴부터 명령할 수 있습니다.</span></dd>
+<dt>포격조</dt><dd>2~5칸 거리에 피해 2, 그 주변 네 칸의 부대에 피해 1을 줍니다. <span data-lag>다다음 턴부터 명령할 수 있습니다.</span></dd>
+<dt>통신조</dt><dd>3칸 안에 있는 적의 공격을 2턴 미룹니다. <span data-lag>다음 턴부터 명령할 수 있습니다.</span></dd>
+<dt>활용</dt><dd>적은 서로를 때릴 수 있고, 구덩이로 밀면 바로 쓰러집니다. 상륙 지점에 서 있으면 피해 1을 받고 상륙을 막습니다.</dd></dl></details>
+<div class="row"><button class="btn go" data-close>시작하기</button></div>
+<div class="row" id="quitrow" hidden><button class="btn" id="quit">그만하고 결과 보내기</button></div>
+<fieldset id="others"><legend>다른 판으로 바꾸기 (지금 판은 사라집니다)</legend><div class="row"><button class="btn" data-new="new">새 전장</button><button class="btn" data-new="same">처음부터</button><button class="btn" data-new="swap" id="swap"></button></div></fieldset></dialog>
+<dialog id="result"><h2 id="rt"></h2><p id="rw"></p><dl id="rs"></dl>
+<div id="qs"></div>
+<div id="solo"><div class="row"><button class="btn" id="copy">결과 복사</button></div><textarea id="raw" rows="6" readonly hidden aria-label="복사할 결과"></textarea>
+<div class="row"><button class="btn go" data-new="new">새 전장</button><button class="btn" data-new="same">같은 전장 다시</button><button class="btn" data-new="swap" id="swap2"></button></div></div>
+<div id="test" hidden><p class="need" id="need" role="alert"></p><div class="row"><button class="btn go" id="next">저장하고 다음으로</button></div></div></dialog>
+<dialog id="pt"></dialog>
+<script>
+// 규칙 엔진 v2. 화면과 무관하다. 같은 전장 번호와 같은 계획이면 항상 같은 결과가 나온다.
+(function (root) {
+  const N = 8, LAST = 8, LOSE = 3;
+  const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  // lead: 이만큼 가까운 미래는 이미 명령이 나가서 고칠 수 없다
+  const SQUAD = {
+    A: { name: '돌격조', act: '돌진', hp: 3, move: 4, lead: 1 },
+    B: { name: '포격조', act: '포격', hp: 3, move: 2, lead: 2, min: 2, max: 5 },
+    C: { name: '통신조', act: '교란', hp: 3, move: 3, lead: 1, min: 1, max: 3 }
+  };
+  const FOE = {
+    biter:   { name: '물어뜯는 놈', hp: 2, move: 3, lead: 1, dmg: 1 },
+    spitter: { name: '뱉는 놈', hp: 2, move: 2, lead: 2, dmg: 1 },
+    brute:   { name: '부수는 놈', hp: 4, move: 2, lead: 2, dmg: 2 }
+  };
+  const JAM = 2;
+  const inb = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+  const at = (s, x, y) => s.units.find(u => u.hp > 0 && u.x === x && u.y === y);
+  const home = (s, x, y) => s.homes.find(h => h.hp > 0 && h.x === x && h.y === y);
+  const rock = (s, x, y) => s.rocks.some(r => r[0] === x && r[1] === y);
+  const pit = (s, x, y) => s.pits.some(r => r[0] === x && r[1] === y);
+  const free = (s, x, y) => inb(x, y) && !at(s, x, y) && !home(s, x, y) && !rock(s, x, y) && !pit(s, x, y);
+  const man = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  const get = (s, id) => s.units.find(u => u.id === id);
+  // 적은 나온 순서대로 가, 나, 다가 붙고, 같은 턴에는 그 순서로 공격한다
+  const tagOf = id => SQUAD[id] ? SQUAD[id].name : '가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허'[id.slice(1) - 1] || id.slice(1);
+  const nameOf = u => u.side === 'us' ? SQUAD[u.id].name : `${FOE[u.type].name}(${tagOf(u.id)})`;
+  function rnd(s) { s.rng = (s.rng * 1103515245 + 12345) & 0x7fffffff; return s.rng / 0x7fffffff; }
+
+  function flood(s, u, max) { // 같은 편은 지나갈 수 있지만 멈출 수는 없다
+    const d = new Map([[u.y * N + u.x, 0]]), q = [[u.x, u.y]], prev = new Map();
+    for (let i = 0; i < q.length; i++) {
+      const [x, y] = q[i], k = y * N + x, c = d.get(k); if (c >= max) continue;
+      for (const [dx, dy] of DIR) {
+        const nx = x + dx, ny = y + dy, nk = ny * N + nx;
+        if (!inb(nx, ny) || d.has(nk)) continue;
+        const o = at(s, nx, ny);
+        if (!(free(s, nx, ny) || (o && o.side === u.side))) continue;
+        d.set(nk, c + 1); prev.set(nk, k); q.push([nx, ny]);
+      }
+    }
+    const stop = [...d.keys()].filter(k => k === u.y * N + u.x || !at(s, k % N, (k / N) | 0));
+    return { d, prev, stop };
+  }
+  const pathOf = (f, k) => { const p = []; for (; f.prev.has(k); k = f.prev.get(k)) p.unshift({ x: k % N, y: (k / N) | 0 }); return p; };
+
+  // 같은 번호는 두 방식에서 같은 지형이 되도록, 고르기는 항상 예약하는 판으로 한다
+  function create(opt = {}) {
+    const seed = opt.seed || 1, lag = opt.lag !== false;
+    for (let tries = 0; ; tries++) {
+      const s = build(seed, true, tries); if (!s || (tries < 400 && !fairStart(s))) continue;
+      return lag ? s : build(seed, false, tries);
+    }
+  }
+  // 아무 명령도 내리지 않았을 때의 피해로, 시작부터 기운 전장과 가만히 있어도 이기는 전장을 거른다
+  function fairStart(s) {
+    if (s.homes.filter(h => h.y <= 3).length > FAIR.front) return false;
+    const c = clone(s), hp = () => c.homes.reduce((a, h) => a + h.hp, 0), full = hp(); let early = 0;
+    while (!c.over) { const t = c.turn; step(c); if (t === 3) early = full - hp(); }
+    return early >= FAIR.min && early <= FAIR.max && !c.over.win && c.turn >= FAIR.last;
+  }
+  function build(seed, lag, tries) {
+      const s = { seed, lag, turn: 1, rng: (seed * 7919 + tries * 104729) & 0x7fffffff, over: null, n: 1, log: [],
+        units: [], homes: [], rocks: [], pits: [], spawns: [], plan: { A: {}, B: {}, C: {} }, stats: { kills: 0, delayed: 0, ff: 0, edits: 0, orders: 0, early: 0, slips: 0, fails: 0 } };
+      for (let i = 0; i < 5; i++) rnd(s);
+      const spots = []; for (let y = 1; y < 7; y++) for (let x = 0; x < N; x++) spots.push([x, y]);
+      const take = (lo, hi, ok = () => true) => { for (let i = 0; i < 200; i++) { const j = (rnd(s) * spots.length) | 0, p = spots[j]; if (p && p[1] >= lo && p[1] <= hi && ok(p)) { spots.splice(j, 1); return p; } } return null; };
+      let ok = true;
+      for (let i = 0; i < 5; i++) { const p = take(3, 6, p => !s.homes.some(h => Math.abs(h.x - p[0]) + Math.abs(h.y - p[1]) < 2)); if (!p) { ok = false; break; } s.homes.push({ x: p[0], y: p[1], hp: 2 }); }
+      if (!ok) return null;
+      for (let i = 0; i < 4; i++) s.rocks.push(take(1, 6)); for (let i = 0; i < 3; i++) s.pits.push(take(1, 5));
+      const xs = [2, 4, 6]; ['A', 'B', 'C'].forEach((id, i) => s.units.push({ id, side: 'us', x: xs[i] - (rnd(s) < .5 ? 1 : 0), y: 7, hp: 3, max: 3 }));
+      const f = flood(s, s.units[0], 99); let open = 0;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!rock(s, x, y) && !pit(s, x, y) && !home(s, x, y)) { open++; if (!f.d.has(y * N + x)) ok = false; }
+      if (!ok) return null;
+      for (const t of s.lag ? START : START0) { const p = edge(s); if (p) add(s, t, p); }
+      think(s); plantSpawns(s);
+      return s;
+  }
+  const edge = s => { for (let i = 0; i < 60; i++) { const x = (rnd(s) * N) | 0, y = rnd(s) < .7 ? 0 : 1; if (free(s, x, y) && !s.spawns.some(p => p.x === x && p.y === y)) return { x, y }; } return null; };
+  function add(s, type, p) { const u = { id: 'e' + s.n++, side: 'foe', type, x: p.x, y: p.y, hp: FOE[type].hp, max: FOE[type].hp, atk: null }; s.units.push(u); return u; }
+  // 턴 시작에 상륙 지점이 보이고, 그 턴이 끝날 때 내려온다
+  const START = ['biter', 'spitter'], START0 = ['biter', 'spitter', 'biter'], FAIR = { min: 1, max: 2, front: 2, last: 7 };
+  const WAVES = { 1: ['biter'], 2: ['brute', 'biter'], 3: ['biter', 'biter'], 4: ['spitter', 'brute'], 5: ['biter', 'biter', 'biter'], 6: ['biter', 'biter', 'biter'] };
+  const WAVES0 = { 2: ['biter'], 4: ['brute'], 5: ['spitter'], 6: ['biter'] }; // 지연 없는 판은 적이 매 턴 공격하므로 수를 줄인다
+  function plantSpawns(s) { s.spawns = []; for (const t of (s.lag ? WAVES : WAVES0)[s.turn] || []) { const p = edge(s); if (p) s.spawns.push({ ...p, type: t }); } }
+
+  // ---- 공격이 닿는 칸 ----
+  function reachOf(s, u, dir, type) {
+    const [dx, dy] = DIR[dir];
+    if (type === 'spitter') {
+      const line = [];
+      for (let i = 1; i < N; i++) { const x = u.x + dx * i, y = u.y + dy * i; if (!inb(x, y)) break; line.push({ x, y }); if (at(s, x, y) || home(s, x, y) || rock(s, x, y)) break; }
+      return { cells: line.slice(-1), line };
+    }
+    const cells = []; for (let i = 1; i <= (type === 'brute' ? 2 : 1); i++) { const x = u.x + dx * i, y = u.y + dy * i; if (inb(x, y)) cells.push({ x, y }); }
+    return { cells, line: cells };
+  }
+  // ---- 피해와 밀기 ----
+  function hurt(s, x, y, dmg, ev, by) {
+    const h = home(s, x, y), u = at(s, x, y);
+    if (h) { h.hp = Math.max(0, h.hp - dmg); ev.push({ k: 'home', x, y, dmg, hp: h.hp }); note(s, ev, h.hp ? '대피소가 부서지고 있습니다' : '대피소가 무너졌습니다', 'bad'); }
+    if (u) {
+      u.hp = Math.max(0, u.hp - dmg); ev.push({ k: 'hurt', id: u.id, x, y, dmg, hp: u.hp });
+      if (by && by.side === 'foe' && u.side === 'foe') { s.stats.ff++; note(s, ev, `${nameOf(by)}이 ${nameOf(u)}을 때렸습니다`, 'good'); }
+      if (u.hp) slip(s, u, 1, ev, '피격'); else die(s, u, ev);
+    }
+  }
+  function die(s, u, ev) { u.hp = 0; ev.push({ k: 'dead', id: u.id }); if (u.side === 'foe') { s.stats.kills++; } else s.plan[u.id] = {}; note(s, ev, `${nameOf(u)} ${u.side === 'foe' ? '처치' : '전투 불능'}`, u.side === 'foe' ? 'good' : 'bad'); }
+  function slip(s, u, n, ev, why) { // 맞으면 시간표가 밀린다. 한 턴에 같은 이유로 한 번만
+    const key = why; u.slipped = u.slipped || {}; if (u.slipped[key]) return; u.slipped[key] = 1;
+    if (u.side === 'foe') { if (!u.atk) return; u.atk.at += n; s.stats.delayed += n; ev.push({ k: 'slip', id: u.id, n }); }
+    else {
+      const old = s.plan[u.id], nw = {}; let any = false;
+      for (const t of Object.keys(old).map(Number)) { if (t > s.turn) { nw[t + n] = old[t]; any = true; } else nw[t] = old[t]; }
+      s.plan[u.id] = nw; if (any) { s.stats.slips++; ev.push({ k: 'slip', id: u.id, n }); note(s, ev, `${nameOf(u)}가 맞아 예정된 명령이 ${n}턴 밀렸습니다`, 'bad'); }
+    }
+  }
+  const note = (s, ev, t, tone) => { const e = { turn: s.turn, t, tone }; s.log.push(e); ev.push({ k: 'log', ...e }); };
+  function push(s, u, dx, dy, ev) {
+    const x = u.x + dx, y = u.y + dy;
+    if (inb(x, y) && pit(s, x, y)) { ev.push({ k: 'move', id: u.id, path: [{ x, y }], push: true }); u.x = x; u.y = y; note(s, ev, `${nameOf(u)} 구덩이로 추락`, u.side === 'foe' ? 'good' : 'bad'); die(s, u, ev); return; }
+    if (free(s, x, y)) { u.x = x; u.y = y; ev.push({ k: 'move', id: u.id, path: [{ x, y }], push: true }); return; }
+    if (inb(x, y)) hurt(s, x, y, 1, ev); if (u.hp > 0) hurt(s, u.x, u.y, 1, ev);
+  }
+
+  // ---- 우리 명령 실행 ----
+  function runOrder(s, u, o, ev) {
+    const S = SQUAD[u.id];
+    if (o.move && (o.move.x !== u.x || o.move.y !== u.y)) {
+      const f = flood(s, u, S.move); let k = o.move.y * N + o.move.x;
+      if (!f.stop.includes(k)) { k = f.stop.slice().sort((a, b) => (man({ x: a % N, y: (a / N) | 0 }, o.move) - man({ x: b % N, y: (b / N) | 0 }, o.move)) || f.d.get(a) - f.d.get(b))[0]; s.stats.fails++; note(s, ev, `${S.name}: 길이 막혀 가까운 칸으로 이동`, 'bad'); ev.push({ k: 'fail', t: '길이 막혀 가까운 칸으로' }); }
+      const p = pathOf(f, k); if (p.length) { ev.push({ k: 'move', id: u.id, path: p }); u.x = p[p.length - 1].x; u.y = p[p.length - 1].y; }
+    }
+    if (!o.act) return;
+    if (u.id === 'A') {
+      const [dx, dy] = DIR[o.act.dir], path = []; let x = u.x, y = u.y, t = null;
+      for (let i = 0; i < 3; i++) { const nx = x + dx, ny = y + dy; if (free(s, nx, ny)) { x = nx; y = ny; path.push({ x, y }); if (i === 2) break; } else { t = inb(nx, ny) ? at(s, nx, ny) : null; break; } }
+      if (!t && path.length === 3 && inb(x + dx, y + dy)) t = at(s, x + dx, y + dy);
+      if (path.length) { ev.push({ k: 'move', id: 'A', path, dash: true }); u.x = x; u.y = y; }
+      if (t) { ev.push({ k: 'bump', id: 'A', dir: o.act.dir }); const tid = t.id; hurt(s, t.x, t.y, 1, ev); if (t.hp > 0) push(s, get(s, tid), dx, dy, ev); }
+    } else if (u.id === 'B') {
+      const p = o.act.at, d = man(u, p);
+      if (d < S.min || d > S.max) { s.stats.fails++; note(s, ev, `${S.name}: 사거리를 벗어나 쏘지 못했습니다`, 'bad'); ev.push({ k: 'fail', t: '사거리를 벗어남' }); return; }
+      ev.push({ k: 'shell', id: 'B', at: p });
+      hurt(s, p.x, p.y, 2, ev); for (const [dx, dy] of DIR) if (inb(p.x + dx, p.y + dy)) { const t = at(s, p.x + dx, p.y + dy); if (t) hurt(s, t.x, t.y, 1, ev); }
+    } else {
+      const p = o.act.at, d = man(u, p), t = at(s, p.x, p.y);
+      if (d > S.max) { s.stats.fails++; note(s, ev, `${S.name}: 교란 거리를 벗어났습니다`, 'bad'); ev.push({ k: 'fail', t: '교란 거리를 벗어남' }); return; }
+      ev.push({ k: 'jam', id: 'C', at: p });
+      if (t && t.side === 'foe' && t.atk) { slip(s, t, JAM, ev, '교란'); note(s, ev, `${nameOf(t)}의 공격이 ${JAM}턴 밀렸습니다`, 'good'); }
+      else { s.stats.fails++; note(s, ev, `${S.name}: 교란할 공격이 없습니다`, 'bad'); ev.push({ k: 'fail', t: '교란할 공격이 없음' }); }
+    }
+  }
+  // ---- 한 턴. blind면 적의 새 판단과 상륙을 빼고 이미 보이는 것만 계산한다 ----
+  function step(s, blind) {
+    if (s.over) return [];
+    const ev = []; for (const u of s.units) u.slipped = null;
+    for (const id of ['A', 'B', 'C']) {
+      const u = get(s, id), o = s.plan[id][s.turn]; if (!o || u.hp <= 0) continue;
+      s.stats.orders++; if (o.early) s.stats.early++; ev.push({ k: 'order', id }); runOrder(s, u, o, ev); delete s.plan[id][s.turn];
+    }
+    for (const u of s.units.filter(u => u.side === 'foe')) {
+      if (u.hp <= 0 || !u.atk || u.atk.at > s.turn) continue;
+      const r = reachOf(s, u, u.atk.dir, u.type); u.atk = null; ev.push({ k: 'bite', id: u.id, type: u.type, line: r.line, cells: r.cells });
+      for (const c of r.cells) hurt(s, c.x, c.y, FOE[u.type].dmg, ev, u);
+    }
+    if (!blind && s.spawns.length) ev.push({ k: 'land', n: s.spawns.length });
+    if (!blind) for (const p of s.spawns) {
+      const o = at(s, p.x, p.y);
+      if (o) { hurt(s, p.x, p.y, 1, ev); note(s, ev, '상륙 지점을 막았습니다', 'good'); }
+      else { const u = add(s, p.type, p); ev.push({ k: 'spawn', id: u.id }); }
+    }
+    s.spawns = [];
+    const down = s.homes.filter(h => !h.hp).length;
+    if (down >= LOSE) s.over = { win: false, why: `대피소 ${down}곳이 무너졌습니다` };
+    else if (!s.units.some(u => u.side === 'us' && u.hp > 0)) s.over = { win: false, why: '모든 분대가 쓰러졌습니다' };
+    else if (s.turn >= LAST) s.over = { win: true, why: `${LAST}턴을 버텨 대피소 ${5 - down}곳을 지켰습니다` };
+    if (s.over) { ev.push({ k: 'over' }); return ev; }
+    s.turn++;
+    if (!blind) { ev.push({ k: 'think' }); think(s, ev); plantSpawns(s); }
+    return ev;
+  }
+  // ---- 적의 판단: 움직인 뒤 다음 공격을 예고한다 ----
+  function think(s, ev = []) {
+    for (const u of s.units.filter(u => u.side === 'foe' && u.hp > 0 && !u.atk)) {
+      const F = FOE[u.type], f = flood(s, u, F.move), aimed = {};
+      for (const o of s.units) if (o.hp > 0 && o.atk) for (const c of reachOf(s, o, o.atk.dir, o.type).cells) aimed[c.y * N + c.x] = 1;
+      let best = null, bv = -1e9; const ox = u.x, oy = u.y;
+      for (const k of f.stop) {
+        u.x = k % N; u.y = (k / N) | 0;
+        for (let d = 0; d < 4; d++) {
+          let v = -f.d.get(k) * .1 + rnd(s) * 1.5 - (aimed[k] ? 4 : 0);
+          for (const c of reachOf(s, u, d, u.type).cells) { const t = at(s, c.x, c.y); if (home(s, c.x, c.y)) v += aimed[c.y * N + c.x] ? 4 : 10; else if (t && t !== u) v += t.side === 'us' ? 7 : -8; }
+          if (v > bv) { bv = v; best = { k, d }; }
+        }
+      }
+      if (bv < 3) { let m = 1e9; for (const k of f.stop) { const p = { x: k % N, y: (k / N) | 0 }, v = Math.min(...s.homes.filter(h => h.hp).map(h => man(h, p))) + (aimed[k] ? 3 : 0); if (v < m) { m = v; best = { k, d: -1 }; } } }
+      u.x = ox; u.y = oy; const p = pathOf(f, best.k);
+      if (p.length) { ev.push({ k: 'move', id: u.id, path: p }); u.x = best.k % N; u.y = (best.k / N) | 0; }
+      if (best.d >= 0) { u.atk = { dir: best.d, at: s.turn + (s.lag ? F.lead : 0) }; ev.push({ k: 'aim', id: u.id }); }
+    }
+  }
+  const lead = (s, id) => s.lag ? SQUAD[id].lead : 0;
+  const canEdit = (s, id, t) => !s.over && get(s, id).hp > 0 && t >= s.turn + lead(s, id) && t <= LAST;
+  function setPlan(s, id, t, o) { if (!canEdit(s, id, t)) return false; if (!o || (!o.move && !o.act)) delete s.plan[id][t]; else s.plan[id][t] = { ...o, early: t > s.turn + lead(s, id) }; s.stats.edits++; return true; }
+  const clone = s => { const l = s.log; s.log = []; const c = JSON.parse(JSON.stringify(s)); s.log = l; return c; };
+  // t턴이 시작될 때의 예상 모습 (이미 보이는 것만으로)
+  function look(s, t) { const c = clone(s); while (c.turn < t && !c.over) step(c, true); return c; }
+  function before(s, t, id) { // 같은 턴에 먼저 움직이는 분대까지 반영
+    const c = look(s, t); if (c.over || c.turn !== t) return c;
+    for (const u of c.units) u.slipped = null;
+    for (const k of ['A', 'B', 'C']) { if (k === id) break; const o = c.plan[k][t], u = get(c, k); if (o && u.hp > 0) runOrder(c, u, o, []); }
+    return c;
+  }
+  function options(s, id) { // s는 그 턴 시작 시점의 (예상) 상태
+    const u = get(s, id), f = flood(s, u, SQUAD[id].move); return f.stop.map(k => ({ x: k % N, y: (k / N) | 0 }));
+  }
+  // 한 턴의 사건을 행동한 순서대로 묶는다. 화면의 예상 목록과 재생이 같이 쓴다
+  function sequence(ev) {
+    const out = []; let c = null;
+    const add = (t, tone) => { if (!c) return; c.out.push(t); if (tone === 'bad' || !c.tone) c.tone = tone; };
+    for (const e of ev) {
+      if (e.k === 'think' || e.k === 'over') break;
+      if (e.k === 'order' || e.k === 'bite' || e.k === 'land') {
+        c = { k: e.k, id: e.id, who: e.k === 'land' ? '적 상륙' : e.k === 'bite' ? `${tagOf(e.id)} ${FOE[e.type].name}` : tagOf(e.id), did: [], out: [], tone: '' }; out.push(c);
+      } else if (!c) continue;
+      else if (e.k === 'move' && e.id === c.id && !e.push && !e.dash) c.did.push('이동');
+      else if (e.k === 'move' && e.dash || e.k === 'bump') { if (!c.did.includes('돌진')) c.did.push('돌진'); }
+      else if (e.k === 'shell') c.did.push('포격');
+      else if (e.k === 'jam') c.did.push('교란');
+      else if (e.k === 'home') add(`대피소 -${e.dmg}${e.hp ? '' : ' 무너짐'}`, 'bad');
+      else if (e.k === 'hurt') add(`${tagOf(e.id)} -${e.dmg}`, SQUAD[e.id] ? 'bad' : 'good');
+      else if (e.k === 'slip') add(SQUAD[e.id] ? `${tagOf(e.id)} 명령 ${e.n}턴 밀림` : `${tagOf(e.id)} 공격 ${e.n}턴 밀림`, SQUAD[e.id] ? 'bad' : 'good');
+      else if (e.k === 'dead') add(`${tagOf(e.id)} ${SQUAD[e.id] ? '전투 불능' : '처치'}`, SQUAD[e.id] ? 'bad' : 'good');
+      else if (e.k === 'fail') add(e.t, 'bad');
+    }
+    for (const x of out) if (x.k === 'bite' && !x.out.length) { x.out.push('빗나감'); x.tone = 'good'; }
+    return out;
+  }
+  const api = { tagOf, sequence, START, START0, WAVES, WAVES0, FAIR, N, LAST, LOSE, DIR, SQUAD, FOE, JAM, inb, at, home, rock, pit, free, man, get, nameOf, flood, reachOf, create, step, look, before, clone, lead, canEdit, setPlan, options };
+  if (typeof module !== 'undefined') module.exports = api; else root.Game = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// 플레이테스트 진행 순서와 결과 정리. 화면과 무관하다.
+(function (root) {
+  // 네 전장은 자동 플레이 승률이 두 방식에서 비슷하고, 너무 쉽지 않은 것으로 골랐다 (docs/playtest/run-guide.md)
+  const MAPS = [65, 77, 4, 73], EXTRA = 95;
+  // 배우면서 늘어나는 실력이 한쪽에만 붙지 않게, 홀수와 짝수 번호가 반대 순서로 한다
+  const ODD = [true, false, false, true];
+  const schedule = no => MAPS.map((seed, i) => ({ seed, lag: no % 2 ? ODD[i] : !ODD[i] }));
+  const kind = lag => lag ? '예약하는 판' : '바로 하는 판';
+  const QS = [
+    ['tense', '긴장되는 순간이 있었나요?', ['많았다', '조금 있었다', '없었다']],
+    ['slow', '조작이 답답했나요?', ['아니다', '조금', '많이']],
+    ['fair', '결과가 공정했나요?', ['공정했다', '애매했다', '억울했다']],
+    ['why', '결과가 왜 이렇게 됐는지 아나요?', ['설명할 수 있다', '조금 알겠다', '모르겠다']],
+    ['again', '한 판 더 하고 싶나요?', ['바로 하고 싶다', '글쎄', '아니다']]
+  ];
+  const TEXTS = [['cause', '무엇이 이 결과를 갈랐나요?'], ['change', '다시 한다면 무엇을 바꾸겠어요?']];
+  const FINAL = [['prefer', '어느 쪽이 더 재미있었나요?', ['예약하는 판', '바로 하는 판', '비슷하다']]];
+  const FINAL_TEXTS = [
+    ['prefer_why', '그렇게 고른 이유는?'],
+    ['pitch', '친구에게 이 게임을 한두 문장으로 설명한다면?'],
+    ['best', '가장 좋았던 순간은?'],
+    ['worst', '가장 답답하거나 지루했던 순간은?'],
+    ['unclear', '끝까지 이해가 안 된 규칙이 있나요?']
+  ];
+  // 지금 보여 줄 화면은 저장된 기록만으로 정해진다. 새로 고쳐도 이어서 할 수 있다
+  function stage(p) {
+    if (!p) return { k: 'intro' };
+    if (p.quit) return { k: 'end' };
+    if (p.pending) return { k: 'result' };
+    const plan = schedule(p.no), n = p.games.length;
+    if (n < plan.length) return { k: 'game', n: n + 1, ...plan[n] };
+    if (!p.finalDone) return { k: 'final' };
+    if (!p.choice) return { k: 'choice' };
+    if (p.choice !== 'stop' && n === plan.length) return { k: 'game', n: n + 1, seed: EXTRA, lag: p.choice === 'lag', extra: true };
+    return { k: 'end' };
+  }
+  const record = (s, ms) => ({ seed: s.seed, lag: s.lag, win: s.over.win, homes: s.homes.filter(h => h.hp).length, turn: s.turn, stats: { ...s.stats }, ms, ans: {} });
+  const flat = v => (v || '').replace(/\s+/g, ' ').trim() || '무응답';
+  function gameText(r) {
+    const t = r.stats;
+    return [`${kind(r.lag)}, 전장 ${r.seed}, ${r.win ? '승리' : '패배'}, 대피소 ${r.homes}/5, ${r.turn}턴, ${Math.max(1, Math.round(r.ms / 60000))}분`,
+      `처치 ${t.kills}, 미룬 턴 ${t.delayed}, 적끼리 ${t.ff}, 실행한 명령 ${t.orders}, 여유 있게 예약 ${t.early}, 밀린 명령 ${t.slips}, 빗나간 명령 ${t.fails}, 계획 수정 ${t.edits}`,
+      ...[...QS, ...TEXTS].map(([k, q]) => `${q} ${flat(r.ans[k])}`)].join('\n');
+  }
+  function report(p) {
+    const out = [`세 턴 뒤 플레이테스트 2, 테스터 ${p.no}번, ${p.games.length}판 완료${p.quit ? ', 중간에 그만둠' : ''}`];
+    if (p.quit && p.left) out.push(`그만둔 때: ${p.left}`);
+    p.games.forEach((r, i) => out.push(`[${i + 1}번째 판] ${gameText(r)}`));
+    if (p.pending) out.push(`[${p.games.length + 1}번째 판] ${gameText(p.pending)}`);
+    if (p.finalDone) out.push('[전체 질문]\n' + [...FINAL, ...FINAL_TEXTS].map(([k, q]) => `${q} ${flat(p.final[k])}`).join('\n'));
+    if (p.choice) out.push(`[추가 판] ${p.choice === 'stop' ? '그만하기' : kind(p.choice === 'lag') + '을 고름'}`);
+    return out.join('\n\n');
+  }
+  const api = { MAPS, EXTRA, QS, TEXTS, FINAL, FINAL_TEXTS, schedule, kind, stage, record, gameText, report };
+  if (typeof module !== 'undefined') module.exports = api; else root.Playtest = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+{
+const G = Game, P = Playtest, $ = i => document.getElementById(i), ns = 'http://www.w3.org/2000/svg', IDS = ['A', 'B', 'C'];
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TEST = 'playtest' in document.body.dataset || new URLSearchParams(location.search).has('playtest');
+let s, sel, mode, busy = false, rec = null, runs = 0, t0 = Date.now();
+const wait = ms => new Promise(r => setTimeout(r, still ? 0 : ms));
+// ---- 그림 ----
+const ART = {
+  A: `<ellipse cx="50" cy="86" rx="30" ry="8" fill="#0004"/><path d="M34 84V62h12v22zM54 84V62h12v22z" fill="#1c3b45"/><path d="M28 36q22-14 44 0v30H28z" fill="#eef7f4"/><path d="M50 30q14 0 22 6v30H50z" fill="#b9d6d2"/><circle cx="50" cy="24" r="14" fill="#eef7f4"/><path d="M40 21h21v8H40z" fill="#0c8f88"/><path d="M14 34l22-6v36q-11 10-22-4z" fill="#19b8aa"/><path d="M25 31l11-3v36q-6 5-11 4z" fill="#0f8f88"/>`,
+  B: `<ellipse cx="50" cy="86" rx="32" ry="8" fill="#0004"/><path d="M32 84V60h13v24zM55 84V60h13v24z" fill="#1c3b45"/><path d="M24 38q26-14 52 0v28H24z" fill="#eef7f4"/><path d="M50 32q16 0 26 6v28H50z" fill="#b9d6d2"/><circle cx="46" cy="27" r="12" fill="#eef7f4"/><path d="M36 24h19v7H36z" fill="#0c8f88"/><path d="M60 46L74 4l14 5-14 42z" fill="#19b8aa"/><path d="M74 4l14 5-2 6-14-5z" fill="#06403f"/>`,
+  C: `<ellipse cx="50" cy="86" rx="28" ry="8" fill="#0004"/><path d="M36 84V62h11v22zM53 84V62h11v22z" fill="#1c3b45"/><path d="M30 38q20-12 40 0v28H30z" fill="#eef7f4"/><path d="M50 32q12 0 20 6v28H50z" fill="#b9d6d2"/><circle cx="50" cy="27" r="13" fill="#eef7f4"/><path d="M40 24h20v8H40z" fill="#0c8f88"/><path d="M68 40V6" stroke="#19b8aa" stroke-width="5"/><path d="M58 8q10-10 20 0M53 14q15-16 30 0" fill="none" stroke="#19b8aa" stroke-width="4" stroke-linecap="round"/><path d="M36 46h22v13H36z" fill="#19b8aa"/>`,
+  biter: `<ellipse cx="50" cy="84" rx="30" ry="8" fill="#0004"/><path d="M24 78l-12-22M76 78l12-22M30 80l-8-34M70 80l8-34" stroke="#3a1436" stroke-width="7" stroke-linecap="round"/><path d="M22 58q0-30 28-30t28 30q0 24-28 24T22 58z" fill="#5d2358"/><path d="M50 28q28 0 28 30 0 24-28 24z" fill="#3f173c"/><circle cx="39" cy="50" r="6" fill="#ffd23f"/><circle cx="61" cy="50" r="6" fill="#ffd23f"/><path d="M34 66l7 12 6-10 6 10 6-10 7-2-8 18H40z" fill="#fff4ee"/>`,
+  spitter: `<ellipse cx="50" cy="86" rx="26" ry="7" fill="#0004"/><path d="M34 84q-14-18 2-30M66 84q14-18-2-30" stroke="#3a1436" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M50 86q-22 0-18-24l8-36q10-14 20 0l8 36q4 24-18 24z" fill="#5d2358"/><path d="M50 19q6 0 10 7l8 36q4 24-18 24z" fill="#3f173c"/><circle cx="50" cy="66" r="13" fill="#ff8a3c"/><circle cx="46" cy="62" r="4" fill="#ffd9a0"/><circle cx="43" cy="34" r="5" fill="#ffd23f"/><circle cx="57" cy="34" r="5" fill="#ffd23f"/>`,
+  brute: `<ellipse cx="50" cy="88" rx="40" ry="8" fill="#0004"/><path d="M10 84V44q0-12 12-12h8v52zM90 84V44q0-12-12-12h-8v52z" fill="#3a1436"/><path d="M18 60q0-46 32-46t32 46q0 28-32 28T18 60z" fill="#5d2358"/><path d="M50 14q32 0 32 46 0 28-32 28z" fill="#3f173c"/><path d="M26 22L14 4l22 10zM74 22L86 4 64 14z" fill="#fff4ee"/><path d="M34 46l12 6-12 4zM66 46l-12 6 12 4z" fill="#ffd23f"/><path d="M36 70h28v6H36z" fill="#ff6b5e"/>`,
+  home: `<path d="M8 82h84v8H8z" fill="#0004"/><path d="M12 82V62q0-36 38-36t38 36v20z" fill="#fff4ee"/><path d="M50 26q38 0 38 36v20H50z" fill="#e7bfae"/><path d="M40 82V62q0-9 10-9t10 9v20z" fill="#7a2f2a"/><path d="M20 56h13v10H20zM67 56h13v10H67z" fill="#ffd23f"/>`,
+  ruin: `<path d="M12 84l10-26 14 12 12-22 10 20 14-10 16 26z" fill="#6d2c25"/><path d="M34 84l8-14 10 8 8-10 10 16z" fill="#4b1a19"/>`,
+  rock: `<path d="M10 86L20 44l22-22 30 10 18 54z" fill="#8d3b2a"/><path d="M42 22l30 10 18 54H54z" fill="#6f2b22"/><path d="M20 44l22-22 6 26z" fill="#b25238"/>`,
+  pit: `<ellipse cx="50" cy="54" rx="44" ry="36" fill="#7a2c22"/><ellipse cx="50" cy="60" rx="38" ry="28" fill="#1b0710"/>`
+};
+const el = (h, p) => { const t = document.createElementNS(ns, 'g'); t.innerHTML = h; p.append(t); return t; };
+const cx = v => v * 100 + 50;
+function units(st) {
+  return st.units.filter(u => u.hp > 0).map(u => {
+    const on = sel && u.id === sel.id;
+    let pip = ''; for (let i = 0; i < u.max; i++) pip += `<rect x="${50 - u.max * 8 + i * 16 + 1}" y="90" width="13" height="8" rx="2" fill="${i < u.hp ? (u.side === 'us' ? '#4fe0cf' : '#ffd23f') : '#0007'}"/>`;
+    return `<g class="unit" data-u="${u.id}" style="transform:translate(${u.x * 100}px,${u.y * 100}px)">${on ? '<rect x="5" y="5" width="90" height="90" rx="14" fill="none" stroke="#fff" stroke-width="5"/>' : ''}${ART[u.side === 'us' ? u.id : u.type]}${pip}${u.side === 'foe' ? `<rect x="3" y="4" width="34" height="34" rx="9" fill="#250b15" stroke="#ffd23f" stroke-width="2"/><text x="20" y="30" text-anchor="middle" font-size="24" font-weight="700" fill="#ffd23f">${G.tagOf(u.id)}</text>` : ''}</g>`;
+  }).join('');
+}
+function ground(st) {
+  let h = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) h += `<rect x="${x * 100}" y="${y * 100}" width="100" height="100" fill="${(x + y) % 2 ? '#c65a3a' : '#bd5334'}"/>`;
+  for (const [x, y] of st.pits) h += `<g transform="translate(${x * 100},${y * 100})">${ART.pit}</g>`;
+  for (const [x, y] of st.rocks) h += `<g transform="translate(${x * 100},${y * 100})">${ART.rock}</g>`;
+  for (const o of st.homes) { h += `<g transform="translate(${o.x * 100},${o.y * 100})">${o.hp ? ART.home : ART.ruin}${o.hp ? [0, 1].map(i => `<rect x="${34 + i * 17}" y="90" width="14" height="8" rx="2" fill="${i < o.hp ? '#fff' : '#0007'}"/>`).join('') : ''}</g>`; }
+  return h;
+}
+function threats(st, t) {
+  const m = new Map(); let arrows = '';
+  for (const u of st.units) if (u.hp > 0 && u.atk) {
+    const r = G.reachOf(st, u, u.atk.dir, u.type), [dx, dy] = G.DIR[u.atk.dir], now = u.atk.at === t;
+    for (const c of r.cells) { const k = c.x + ',' + c.y; (m.get(k) || m.set(k, []).get(k)).push(u.atk.at); }
+    const e = r.cells[r.cells.length - 1]; if (e) arrows += `<path d="M${cx(u.x) + dx * 40} ${cx(u.y) + dy * 40}L${cx(e.x) - dx * 34} ${cx(e.y) - dy * 34}" stroke="${now ? '#ffd23f' : '#ffe9a8'}" stroke-width="${now ? 9 : 5}" stroke-dasharray="${now ? '' : '10 8'}" marker-end="url(#ar)"/>`;
+  }
+  let h = ''; for (const [k, v] of m) { const [x, y] = k.split(',').map(Number); const now = v.includes(t); h += `<rect x="${x * 100 + 4}" y="${y * 100 + 4}" width="92" height="92" rx="8" fill="#e3122a" fill-opacity="${now ? .62 : .34}" stroke="#ffd23f" stroke-width="${now ? 6 : 3}"/>`; }
+  const tags = [...m].map(([k, v]) => { const [x, y] = k.split(',').map(Number), n = [...new Set(v)].sort().join('·'), w = 30 + n.length * 13; return `<g transform="translate(${x * 100 + 96 - w},${y * 100 + 4})"><rect width="${w}" height="34" rx="8" fill="#ffd23f"/><text x="${w / 2}" y="26" text-anchor="middle" font-size="27" font-weight="700" fill="#35121f">${n}</text></g>`; }).join('');
+  return { h, top: arrows + tags };
+}
+const DEFS = '<defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd23f"/></marker><marker id="au" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4fe0cf"/></marker></defs>';
+
+// ---- 지금 고른 칸 ----
+let view, opts; // view: 고른 턴의 예상 상태
+function targets() {
+  const u = G.get(view, sel.id), o = s.plan[sel.id][sel.t], S = G.SQUAD[sel.id], p = o && o.move || u, out = [];
+  if (sel.id === 'A') { for (let d = 0; d < 4; d++) for (let i = 1; i <= 4; i++) { const x = p.x + G.DIR[d][0] * i, y = p.y + G.DIR[d][1] * i; if (!G.inb(x, y) || G.rock(view, x, y) || G.home(view, x, y) || G.pit(view, x, y)) break; const a = G.at(view, x, y); const other = a && a.id !== 'A'; if (i === 4 && !other) break; out.push({ x, y, act: { dir: d }, hot: other && a.side === 'foe' }); if (other) break; } }
+  else for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const d = G.man(p, { x, y }); if (d >= S.min && d <= S.max) { const a = G.at(view, x, y); if (sel.id === 'C' && !(a && a.side === 'foe')) continue; out.push({ x, y, act: { at: { x, y } }, hot: a && a.side === 'foe' }); } }
+  return out;
+}
+const editable = () => sel && sel.id && G.canEdit(s, sel.id, sel.t);
+function draw() {
+  view = sel && sel.id ? G.before(s, sel.t, sel.id) : G.look(s, sel ? sel.t : s.turn);
+  const t = sel ? sel.t : s.turn, u = sel && sel.id && G.get(view, sel.id), ed = editable() && u && u.hp > 0 && !view.over, o = sel && sel.id && s.plan[sel.id][t], th = threats(view, t);
+  let hi = '', pick = ''; opts = [];
+  if (ed && !busy) {
+    if (mode === 'move') { opts = G.options(view, sel.id).map(p => ({ ...p, move: true })); hi = opts.map(p => `<rect x="${p.x * 100 + 7}" y="${p.y * 100 + 7}" width="86" height="86" rx="10" fill="#4fe0cf" fill-opacity=".38" stroke="#4fe0cf" stroke-width="3"/>`).join(''); }
+    else { opts = targets(); hi = opts.map(p => `<rect x="${p.x * 100 + 7}" y="${p.y * 100 + 7}" width="86" height="86" rx="10" fill="#fff" fill-opacity="${p.hot ? .4 : .16}" stroke="#fff" stroke-width="${p.hot ? 6 : 2}"/>`).join(''); }
+    pick = opts.map((p, i) => `<rect class="tap" data-o="${i}" x="${p.x * 100}" y="${p.y * 100}" width="100" height="100" fill="transparent"/>`).join('');
+  }
+  let plan = '';
+  if (o && u && u.hp > 0) {
+    const p = o.move || u;
+    if (o.move && (p.x !== u.x || p.y !== u.y)) plan += `<path d="M${cx(u.x)} ${cx(u.y)}L${cx(p.x)} ${cx(p.y)}" stroke="#4fe0cf" stroke-width="7" stroke-dasharray="4 14" stroke-linecap="round"/><g opacity=".6" transform="translate(${p.x * 100},${p.y * 100})">${ART[sel.id]}</g>`;
+    if (o.act) { const e = o.act.at || { x: p.x + G.DIR[o.act.dir][0] * 1.2, y: p.y + G.DIR[o.act.dir][1] * 1.2 }; plan += `<path d="M${cx(p.x)} ${cx(p.y)}L${cx(e.x)} ${cx(e.y)}" stroke="#4fe0cf" stroke-width="10" marker-end="url(#au)"/>`; if (sel.id === 'B') plan += `<path d="M${cx(e.x)} ${cx(e.y) - 145}L${cx(e.x) + 145} ${cx(e.y)}L${cx(e.x)} ${cx(e.y) + 145}L${cx(e.x) - 145} ${cx(e.y)}z" fill="none" stroke="#4fe0cf" stroke-width="5" stroke-dasharray="12 8"/>`; }
+  }
+  const sp = t === s.turn ? s.spawns : [];
+  $('board').innerHTML = DEFS + ground(view) + th.h + sp.map(p => `<g transform="translate(${p.x * 100},${p.y * 100})"><rect x="8" y="8" width="84" height="84" rx="42" fill="#3a143699" stroke="#ffd23f" stroke-width="4" stroke-dasharray="10 8"/><text x="50" y="60" text-anchor="middle" font-size="28" font-weight="700" fill="#ffd23f">상륙</text></g>`).join('') + hi + units(view) + plan + th.top + pick + `<g id="fx"></g>`;
+  panel(o, u, ed);
+}
+function panel(o, u, ed) {
+  const t = sel ? sel.t : s.turn, up = s.homes.filter(h => h.hp).length;
+  $('turn').textContent = `${s.turn}/${G.LAST}턴`;
+  $('homes').innerHTML = s.homes.map((h, i) => `<svg viewBox="0 0 100 100">${i < up ? ART.home : ART.ruin}</svg>`).join(''); $('homes').setAttribute('aria-label', `남은 대피소 ${up}곳`);
+  const from = Math.max(1, Math.min(s.turn, G.LAST - 3)), cols = [0, 1, 2, 3].map(i => from + i);
+  let h = '<span></span>' + cols.map(c => `<button class="h ${c === t ? 'on' : ''}" data-t="${c}" ${c < s.turn ? 'disabled' : ''}>${c === s.turn ? '지금' : c + '턴'}</button>`).join('');
+  for (const id of IDS) {
+    const dead = G.get(s, id).hp <= 0; h += `<button class="r ${dead ? 'dead' : ''}" data-s="${id}">${IDS.indexOf(id) + 1} ${G.SQUAD[id].name}</button>`;
+    for (const c of cols) { const p = s.plan[id][c], can = G.canEdit(s, id, c), first = c === s.turn + G.lead(s, id) && can;
+      h += `<button class="c ${can ? '' : 'lock'} ${p ? 'full' : ''} ${first ? 'first' : ''} ${sel && sel.id === id && sel.t === c ? 'sel' : ''}" data-c="${id}${c}" aria-label="${G.SQUAD[id].name} ${c}턴 ${p ? '명령 있음' : can ? '비어 있음' : '고칠 수 없음'}" ${can || p ? '' : 'disabled'}>${p ? [p.move && '이동', p.act && G.SQUAD[id].act].filter(Boolean).join('<br>') : can ? '+' : ''}</button>`; }
+  }
+  h += '<span class="r f">4 적 공격</span>' + cols.map(c => `<span class="f">${s.units.filter(u => u.side === 'foe' && u.hp > 0 && u.atk && u.atk.at === c).map(u => G.tagOf(u.id)).join('·')}</span>`).join('');
+  $('tl').innerHTML = h;
+  const has = sel && sel.id;
+  $('acts').innerHTML = ed ? `<button class="btn" data-m="move" aria-pressed="${mode === 'move'}">이동</button><button class="btn" data-m="act" aria-pressed="${mode === 'act'}">${G.SQUAD[sel.id].act}</button><button class="btn" data-m="del" ${o ? '' : 'disabled'}>지우기</button>` : '';
+  // 이 턴에 벌어질 일
+  if (!busy) {
+    const c = G.look(s, t); let q = [];
+    if (c.turn === t && !c.over) q = G.sequence(G.step(c, true));
+    if (t === s.turn && s.spawns.length) q.push({ k: 'land', who: '적 상륙', did: [], out: [`${s.spawns.length}마리`], tone: '' });
+    $('seqh').textContent = `${t}턴에 일어날 순서`; steps(q);
+    const f = G.look(s, G.LAST + 1), n = x => x.homes.filter(h => h.hp).length;
+    $('fore').textContent = s.over ? '' : `지금 보이는 공격만 계산하면 대피소 ${n(s)}곳 중 ${n(f)}곳이 남습니다.`;
+  }
+  const todo = IDS.filter(id => { const f = s.turn + G.lead(s, id); return G.canEdit(s, id, f) && !s.plan[id][f]; });
+  $('coach').textContent = busy ? '명령이 실행되고 있습니다.' : !has ? (t === s.turn ? '지금 전장입니다. 시간표의 + 칸을 눌러 명령을 예약하세요.' : `${t}턴이 시작될 때의 예상 모습입니다. 적의 새 움직임은 아직 모릅니다.`)
+    : u.hp <= 0 ? '이 분대는 움직일 수 없습니다.' : !ed ? `${G.SQUAD[sel.id].name}의 ${t}턴 명령은 이미 나가서 고칠 수 없습니다.`
+    : mode === 'move' ? `${G.SQUAD[sel.id].name}가 ${t}턴에 갈 칸을 고르세요. 제자리도 됩니다.`
+    : sel.id === 'A' ? '돌진할 방향의 칸을 고르세요.' : sel.id === 'B' ? '포격할 칸을 고르세요. 주변 네 칸의 부대도 다칩니다.' : (opts.length ? '교란할 적을 고르세요. 공격이 2턴 밀립니다.' : '여기서는 교란할 적이 닿지 않습니다. 이동 칸을 바꿔 보세요.');
+  $('foot').classList.toggle('run', busy); $('end').disabled = busy; $('end').textContent = s.over ? '결과 보기' : todo.length ? `${s.turn}턴 진행 (빈 명령 ${todo.length}개)` : `${s.turn}턴 진행`;
+  $('log').innerHTML = s.log.slice(-40).reverse().map(l => `<li value="${l.turn}">${l.t}</li>`).join('');
+  $('swap').textContent = $('swap2').textContent = P.kind(!s.lag);
+  for (const n of document.querySelectorAll('[data-lag]')) n.hidden = !s.lag; for (const n of document.querySelectorAll('[data-now]')) n.hidden = s.lag;
+}
+function steps(q, cur = -1) { // 행동 순서 목록. cur는 재생 중인 줄
+  $('pre').innerHTML = q.length ? q.map((x, i) => `<li class="${x.k === 'order' ? 'us' : 'foe'} ${x.tone} ${i === cur ? 'cur' : i < cur ? 'done' : ''}"><b>${i + 1}. ${x.who}</b>${x.did.join(', ')}${x.out.length ? ` <span>${x.did.length ? '→ ' : ''}${x.out.join(', ')}</span>` : ''}</li>`).join('') : '<li>보이는 행동이 없습니다.</li>';
+}
+const choose = (id, t) => { sel = { id, t }; mode = s.plan[id][t] && s.plan[id][t].move ? 'act' : 'move'; draw(); };
+function firstCell() { for (const id of ['A', 'C', 'B']) { const t = s.turn + G.lead(s, id); if (G.canEdit(s, id, t) && !s.plan[id][t]) return choose(id, t); } sel = { t: s.turn }; draw(); }
+// ---- 한 턴 재생 ----
+const pop = (x, y, t, c) => { const g = el(`<text x="${cx(x)}" y="${cx(y)}" text-anchor="middle" font-size="46" font-weight="700" fill="${c}" stroke="#250b15" stroke-width="9" paint-order="stroke">${t}</text>`, $('fx')); g.animate && !still && g.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-46px)', opacity: 0 }], { duration: 900, fill: 'forwards' }); };
+async function run() {
+  if (busy) return; if (s.over) { if (rec) showResult(); return; } busy = true; sel = { t: s.turn }; draw();
+  const from = G.clone(s), ev = G.step(s), pos = new Map(from.units.map(u => [u.id, u])), q = G.sequence(ev); let at = -1;
+  $('seqh').textContent = `${from.turn}턴 진행 중`; $('fore').textContent = ''; steps(q);
+  const node = id => $('board').querySelector(`[data-u="${id}"]`);
+  for (const e of ev) {
+    const n = e.id && node(e.id), p = e.id && pos.get(e.id);
+    if (e.k === 'order' || e.k === 'bite' || e.k === 'land') { steps(q, ++at); await wait(260); }
+    if (e.k === 'think') { steps(q, q.length); $('seqh').textContent = '적이 움직이고 다음 공격을 예고합니다'; await wait(260); }
+    else if (e.k === 'move' && n) for (const c of e.path) { n.style.transform = `translate(${c.x * 100}px,${c.y * 100}px)`; if (p) { p.x = c.x; p.y = c.y; } await wait(e.dash || e.push ? 110 : 190); }
+    else if (e.k === 'shell' || e.k === 'jam') { const a = pos.get(e.id); const g = el(`<path d="M${cx(a.x)} ${cx(a.y)}Q${(cx(a.x) + cx(e.at.x)) / 2} ${Math.min(cx(a.y), cx(e.at.y)) - 120} ${cx(e.at.x)} ${cx(e.at.y)}" fill="none" stroke="#4fe0cf" stroke-width="9" ${e.k === 'jam' ? 'stroke-dasharray="6 12"' : ''}/><circle cx="${cx(e.at.x)}" cy="${cx(e.at.y)}" r="44" fill="#4fe0cf88"/>`, $('fx')); await wait(380); g.remove(); }
+    else if (e.k === 'bite') { const a = pos.get(e.id), z = e.cells[e.cells.length - 1]; if (!z) continue; const g = el(`<path d="M${cx(a.x)} ${cx(a.y)}L${cx(z.x)} ${cx(z.y)}" stroke="#ff8a3c" stroke-width="16" stroke-linecap="round"/>` + e.cells.map(c => `<circle cx="${cx(c.x)}" cy="${cx(c.y)}" r="42" fill="#ff3b2faa"/>`).join(''), $('fx')); await wait(320); g.remove(); }
+    else if (e.k === 'hurt') { pop(e.x, e.y, '-' + e.dmg, '#ffd23f'); await wait(200); }
+    else if (e.k === 'home') { pop(e.x, e.y, '-' + e.dmg, '#ff6b5e'); await wait(320); }
+    else if (e.k === 'slip' && p) { pop(p.x, p.y, `+${e.n}턴`, '#4fe0cf'); await wait(320); }
+    else if (e.k === 'dead' && n) { n.style.opacity = .15; await wait(160); }
+    else if (e.k === 'spawn') { const u = G.get(s, e.id); pos.set(e.id, { x: u.x, y: u.y }); await wait(60); }
+  }
+  await wait(220); busy = false;
+  if (s.over) { sel = { t: s.turn }; draw(); finish(); } else firstCell();
+}
+// ---- 결과와 질문 ----
+const esc = v => (v || '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const ask = (qs, texts, a) => qs.map(([k, q, xs]) => `<fieldset><legend>${q}</legend><div class="row">${xs.map(x => `<button class="btn" data-q="${k}" data-a="${x}" aria-pressed="${a[k] === x}">${x}</button>`).join('')}</div></fieldset>`).join('') + texts.map(([k, q]) => `<label>${q}<textarea rows="2" maxlength="500" data-text="${k}">${esc(a[k])}</textarea></label>`).join('');
+function finish() { runs++; rec = P.record(s, Date.now() - t0); if (TEST) { pt.pending = rec; save(); } showResult(); }
+function showResult() {
+  const r = rec;
+  $('rt').textContent = r.win ? (r.homes === 5 ? '모두 지켰습니다' : '버텨 냈습니다') : '지키지 못했습니다'; $('rw').textContent = r.win ? `${r.turn}턴을 버텨 대피소 ${r.homes}곳을 지켰습니다.` : r.homes > 5 - G.LOSE ? '모든 분대가 쓰러졌습니다.' : `대피소 ${5 - r.homes}곳이 무너졌습니다.`;
+  $('rs').innerHTML = [['쓰러뜨린 적', r.stats.kills + '마리'], ['미룬 공격', r.stats.delayed + '턴'], ['적끼리 때림', r.stats.ff + '번'], ['밀린 명령', r.stats.slips + '번'], ['전장', `${r.seed}번, ${P.kind(r.lag)}`]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('qs').innerHTML = ask(P.QS, P.TEXTS, r.ans); $('copy').textContent = '결과 복사'; $('raw').hidden = true; $('need').textContent = '';
+  if (!$('result').open) $('result').showModal(); $('result').scrollTop = 0;
+}
+async function copy(text, btn, box) {
+  box.value = text;
+  try { await navigator.clipboard.writeText(text); btn.textContent = '복사했습니다'; }
+  catch { box.hidden = false; box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} btn.textContent = ok ? '복사했습니다' : '아래 글을 직접 복사해 주세요'; }
+}
+const soloReport = () => `세 턴 뒤 시험판 2, 이번 접속 ${runs}판째\n${P.gameText(rec)}`;
+function fresh(seed, lag) { s = G.create({ seed, lag }); busy = false; rec = null; t0 = Date.now(); for (const d of document.querySelectorAll('dialog[open]')) d.close(); firstCell(); }
+
+// ---- 테스터 진행 ----
+const KEY = 'three-turns-ahead-playtest-1'; let pt = null;
+const save = () => { try { pt ? localStorage.setItem(KEY, JSON.stringify(pt)) : localStorage.removeItem(KEY); } catch {} };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+const show = h => { $('pt').innerHTML = h; if (!$('pt').open) $('pt').showModal(); $('pt').scrollTop = 0; };
+const missing = (qs, a) => qs.filter(([k]) => !a[k]).length;
+function go() { // 기록에 맞는 다음 화면을 연다
+  const g = P.stage(pt); $('round').textContent = '';
+  if (g.k !== 'result') $('result').close();
+  if (g.k === 'intro') show(`<h2>세 턴 뒤 플레이테스트</h2><p>8턴짜리 전술 게임을 네 판 하고, 판마다 짧은 질문에 답합니다. 게임을 시험하는 것이지 실력을 보는 것이 아닙니다.</p><p>두 가지 방식을 번갈아 합니다. 져도 괜찮고, 언제든 그만둘 수 있습니다.</p><p>기록은 이 기기에만 남습니다. 마지막에 결과를 직접 복사해서 보내 주세요.</p><label>안내받은 테스터 번호<input id="no" inputmode="numeric" maxlength="2" autocomplete="off"></label><p class="need" id="noerr" role="alert"></p><div class="row"><button class="btn go" data-pt="begin">시작하기</button></div>`);
+  else if (g.k === 'game') {
+    fresh(g.seed, g.lag); $('round').textContent = g.extra ? '추가 판' : `${g.n}/${P.MAPS.length}판`;
+    show(`<h2>${g.extra ? '추가 판' : g.n + '번째 판'}: ${P.kind(g.lag)}</h2><p>${g.lag ? '명령을 한두 턴 먼저 예약합니다. 가까운 턴의 명령은 이미 나가서 고칠 수 없습니다. 적의 공격도 한두 턴 전에 보입니다.' : '이번 턴의 명령을 바로 내립니다. 적은 움직인 바로 그 턴에 공격합니다. 다음 턴 명령을 미리 넣어도 됩니다.'}</p><div class="row"><button class="btn go" data-pt="play">${g.n === 1 ? '규칙 보고 시작하기' : '시작하기'}</button></div>`);
+  } else if (g.k === 'result') { rec = pt.pending; showResult(); }
+  else if (g.k === 'final') show(`<h2>네 판을 마쳤습니다</h2><p>두 방식을 떠올리며 답해 주세요. 짧게 적어도 됩니다.</p>${ask(P.FINAL, P.FINAL_TEXTS, pt.final)}<p class="need" id="fneed" role="alert"></p><div class="row"><button class="btn go" data-pt="final">저장하고 다음으로</button></div>`);
+  else if (g.k === 'choice') show(`<h2>더 하시겠어요?</h2><p>필요한 판은 모두 끝났습니다. 더 하고 싶을 때만 골라 주세요.</p><div class="row"><button class="btn" data-pt="stop">그만하기</button><button class="btn" data-pt="lag">예약하는 판</button><button class="btn" data-pt="now">바로 하는 판</button></div>`);
+  else show(`<h2>고맙습니다</h2><p>아래 결과를 복사해서 이 게임을 보내 준 사람에게 전해 주세요.</p><div class="row"><button class="btn go" data-pt="copy">전체 결과 복사</button></div><label>보낼 내용<textarea id="all" rows="10" readonly>${esc(P.report(pt))}</textarea></label><div class="row">${pt.quit ? '<button class="btn" data-pt="resume">이어서 하기</button>' : ''}<button class="btn" data-pt="wipe">다른 사람이 새로 하기</button></div>`);
+}
+const PTACT = {
+  begin() { const n = Number($('no').value); if (!Number.isInteger(n) || n < 1) { $('noerr').textContent = '1 이상의 번호를 숫자로 적어 주세요.'; return; } pt = { no: n, games: [], final: {} }; save(); go(); },
+  play() { $('pt').close(); t0 = Date.now(); if (!pt.games.length) { $('rules').querySelector('details').open = true; $('rules').showModal(); $('rules').scrollTop = 0; } },
+  final() { if (missing(P.FINAL, pt.final)) { $('fneed').textContent = '어느 쪽이 더 재미있었는지 골라 주세요.'; return; } pt.finalDone = true; save(); go(); },
+  stop() { pt.choice = 'stop'; save(); go(); }, lag() { pt.choice = 'lag'; save(); go(); }, now() { pt.choice = 'now'; save(); go(); },
+  copy(b) { copy(P.report(pt), b, $('all')); },
+  resume() { pt.quit = false; delete pt.left; save(); go(); },
+  wipe(b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '결과를 지우고 새로 시작'; return; } pt = null; save(); go(); }
+};
+
+// ---- 입력 ----
+$('board').addEventListener('click', e => {
+  if (busy) return; const i = e.target.dataset.o; if (i === undefined) { const g = e.target.closest('[data-u]'); if (g && IDS.includes(g.dataset.u)) { const id = g.dataset.u, t = s.turn + G.lead(s, id); if (t <= G.LAST) choose(id, t); } return; }
+  const p = opts[i], o = { ...(s.plan[sel.id][sel.t] || {}) };
+  if (p.move) { o.move = { x: p.x, y: p.y }; delete o.act; mode = 'act'; } else { o.act = p.act; if (!o.move) { const u = G.get(view, sel.id); o.move = { x: u.x, y: u.y }; } }
+  G.setPlan(s, sel.id, sel.t, o); draw();
+});
+$('tl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || busy) return; const d = b.dataset;
+  if (d.t) { sel = { t: +d.t }; draw(); } else if (d.c) choose(d.c[0], +d.c.slice(1)); else if (d.s) { const t = s.turn + G.lead(s, d.s); if (t <= G.LAST) choose(d.s, t); } });
+$('acts').addEventListener('click', e => { const m = e.target.dataset.m; if (!m || busy) return; if (m === 'del') { G.setPlan(s, sel.id, sel.t, null); mode = 'move'; } else mode = m; draw(); });
+$('end').onclick = run; $('help').onclick = () => { if (!busy) $('rules').showModal(); };
+document.addEventListener('click', e => { const d = e.target.dataset || {};
+  if ('close' in d) $('rules').close();
+  if (d.new) fresh(d.new === 'new' ? 1 + Math.floor(Math.random() * 9999) : s.seed, d.new === 'swap' ? !s.lag : s.lag);
+  if (d.pt) PTACT[d.pt](e.target);
+  if (d.q) { const a = $('pt').open ? pt.final : rec.ans; a[d.q] = d.a; for (const b of e.target.parentNode.children) b.setAttribute('aria-pressed', b === e.target); if (TEST) save(); } });
+document.addEventListener('input', e => { const k = e.target.dataset.text; if (!k) return; ($('pt').open ? pt.final : rec.ans)[k] = e.target.value; if (TEST) save(); });
+$('copy').onclick = () => copy(soloReport(), $('copy'), $('raw'));
+$('next').onclick = () => { const n = missing(P.QS, rec.ans); if (n) { $('need').textContent = `아직 고르지 않은 질문이 ${n}개 있습니다.`; return; } pt.games.push(pt.pending); pt.pending = null; save(); go(); };
+$('quit').onclick = () => { const g = P.stage(pt); pt.quit = true; pt.left = g.k === 'game' ? `${g.n}번째 판 ${s.turn}턴` : ''; save(); $('rules').close(); go(); };
+const start = d => {
+  if (TEST) { $('others').hidden = $('solo').hidden = true; $('test').hidden = $('quitrow').hidden = false; for (const i of ['pt', 'result']) $(i).addEventListener('cancel', e => e.preventDefault()); pt = load(); s = G.create({ seed: P.MAPS[0], lag: true }); firstCell(); go(); return; }
+  if (d && d.s && d.s.homes) { s = d.s; s.log = s.log || []; runs = d.runs || 0; firstCell(); } else { s = G.create({ seed: 7, lag: true }); firstCell(); $('rules').showModal(); } };
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ s, runs }));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+window.__t = { get s() { return s; }, G, get busy() { return busy; } };
+}
+</script></body></html>
