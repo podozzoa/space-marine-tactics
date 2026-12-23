@@ -46,7 +46,7 @@
     let seed = opt.seed || 1;
     for (let tries = 0; ; tries++) {
       const s = { seed, lag: opt.lag !== false, turn: 1, rng: (seed * 7919 + tries * 104729) & 0x7fffffff, over: null, n: 1, log: [],
-        units: [], homes: [], rocks: [], pits: [], spawns: [], plan: { A: {}, B: {}, C: {} }, stats: { kills: 0, delayed: 0, ff: 0, edits: 0 } };
+        units: [], homes: [], rocks: [], pits: [], spawns: [], plan: { A: {}, B: {}, C: {} }, stats: { kills: 0, delayed: 0, ff: 0, edits: 0, orders: 0, early: 0, slips: 0, fails: 0 } };
       for (let i = 0; i < 5; i++) rnd(s);
       const spots = []; for (let y = 1; y < 7; y++) for (let x = 0; x < N; x++) spots.push([x, y]);
       const take = (lo, hi, ok = () => true) => { for (let i = 0; i < 200; i++) { const j = (rnd(s) * spots.length) | 0, p = spots[j]; if (p && p[1] >= lo && p[1] <= hi && ok(p)) { spots.splice(j, 1); return p; } } return null; };
@@ -98,7 +98,7 @@
     else {
       const old = s.plan[u.id], nw = {}; let any = false;
       for (const t of Object.keys(old).map(Number)) { if (t > s.turn) { nw[t + n] = old[t]; any = true; } else nw[t] = old[t]; }
-      s.plan[u.id] = nw; if (any) { ev.push({ k: 'slip', id: u.id, n }); note(s, ev, `${nameOf(u)}가 맞아 예정된 명령이 ${n}턴 밀렸습니다`, 'bad'); }
+      s.plan[u.id] = nw; if (any) { s.stats.slips++; ev.push({ k: 'slip', id: u.id, n }); note(s, ev, `${nameOf(u)}가 맞아 예정된 명령이 ${n}턴 밀렸습니다`, 'bad'); }
     }
   }
   const note = (s, ev, t, tone) => { const e = { turn: s.turn, t, tone }; s.log.push(e); ev.push({ k: 'log', ...e }); };
@@ -114,7 +114,7 @@
     const S = SQUAD[u.id];
     if (o.move && (o.move.x !== u.x || o.move.y !== u.y)) {
       const f = flood(s, u, S.move); let k = o.move.y * N + o.move.x;
-      if (!f.stop.includes(k)) { k = f.stop.slice().sort((a, b) => (man({ x: a % N, y: (a / N) | 0 }, o.move) - man({ x: b % N, y: (b / N) | 0 }, o.move)) || f.d.get(a) - f.d.get(b))[0]; note(s, ev, `${S.name}: 길이 막혀 가까운 칸으로 이동`, 'bad'); }
+      if (!f.stop.includes(k)) { k = f.stop.slice().sort((a, b) => (man({ x: a % N, y: (a / N) | 0 }, o.move) - man({ x: b % N, y: (b / N) | 0 }, o.move)) || f.d.get(a) - f.d.get(b))[0]; s.stats.fails++; note(s, ev, `${S.name}: 길이 막혀 가까운 칸으로 이동`, 'bad'); }
       const p = pathOf(f, k); if (p.length) { ev.push({ k: 'move', id: u.id, path: p }); u.x = p[p.length - 1].x; u.y = p[p.length - 1].y; }
     }
     if (!o.act) return;
@@ -126,15 +126,15 @@
       if (t) { ev.push({ k: 'bump', id: 'A', dir: o.act.dir }); const tid = t.id; hurt(s, t.x, t.y, 1, ev); if (t.hp > 0) push(s, get(s, tid), dx, dy, ev); }
     } else if (u.id === 'B') {
       const p = o.act.at, d = man(u, p);
-      if (d < S.min || d > S.max) { note(s, ev, `${S.name}: 사거리를 벗어나 쏘지 못했습니다`, 'bad'); return; }
+      if (d < S.min || d > S.max) { s.stats.fails++; note(s, ev, `${S.name}: 사거리를 벗어나 쏘지 못했습니다`, 'bad'); return; }
       ev.push({ k: 'shell', id: 'B', at: p });
       hurt(s, p.x, p.y, 2, ev); for (const [dx, dy] of DIR) if (inb(p.x + dx, p.y + dy)) { const t = at(s, p.x + dx, p.y + dy); if (t) hurt(s, t.x, t.y, 1, ev); }
     } else {
       const p = o.act.at, d = man(u, p), t = at(s, p.x, p.y);
-      if (d > S.max) { note(s, ev, `${S.name}: 교란 거리를 벗어났습니다`, 'bad'); return; }
+      if (d > S.max) { s.stats.fails++; note(s, ev, `${S.name}: 교란 거리를 벗어났습니다`, 'bad'); return; }
       ev.push({ k: 'jam', id: 'C', at: p });
       if (t && t.side === 'foe' && t.atk) { slip(s, t, JAM, ev, '교란'); note(s, ev, `${nameOf(t)}의 공격이 ${JAM}턴 밀렸습니다`, 'good'); }
-      else note(s, ev, `${S.name}: 교란할 공격이 없습니다`, 'bad');
+      else { s.stats.fails++; note(s, ev, `${S.name}: 교란할 공격이 없습니다`, 'bad'); }
     }
   }
   // ---- 한 턴. blind면 적의 새 판단과 상륙을 빼고 이미 보이는 것만 계산한다 ----
@@ -143,7 +143,7 @@
     const ev = []; for (const u of s.units) u.slipped = null;
     for (const id of ['A', 'B', 'C']) {
       const u = get(s, id), o = s.plan[id][s.turn]; if (!o || u.hp <= 0) continue;
-      ev.push({ k: 'order', id }); runOrder(s, u, o, ev); delete s.plan[id][s.turn];
+      s.stats.orders++; if (o.early) s.stats.early++; ev.push({ k: 'order', id }); runOrder(s, u, o, ev); delete s.plan[id][s.turn];
     }
     for (const u of s.units.filter(u => u.side === 'foe')) {
       if (u.hp <= 0 || !u.atk || u.atk.at > s.turn) continue;
@@ -187,7 +187,7 @@
   }
   const lead = (s, id) => s.lag ? SQUAD[id].lead : 0;
   const canEdit = (s, id, t) => !s.over && get(s, id).hp > 0 && t >= s.turn + lead(s, id) && t <= LAST;
-  function setPlan(s, id, t, o) { if (!canEdit(s, id, t)) return false; if (!o || (!o.move && !o.act)) delete s.plan[id][t]; else s.plan[id][t] = o; s.stats.edits++; return true; }
+  function setPlan(s, id, t, o) { if (!canEdit(s, id, t)) return false; if (!o || (!o.move && !o.act)) delete s.plan[id][t]; else s.plan[id][t] = { ...o, early: t > s.turn + lead(s, id) }; s.stats.edits++; return true; }
   const clone = s => { const l = s.log; s.log = []; const c = JSON.parse(JSON.stringify(s)); s.log = l; return c; };
   // t턴이 시작될 때의 예상 모습 (이미 보이는 것만으로)
   function look(s, t) { const c = clone(s); while (c.turn < t && !c.over) step(c, true); return c; }
