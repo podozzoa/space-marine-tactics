@@ -25,7 +25,8 @@ Before making code changes, read:
 3. `docs/02-combat-spec.md`
 4. `docs/03-first-mission-spec.md`
 5. `docs/04-test-cases.md`
-6. `docs/space-marine-command-delay-design-v2.md`
+
+`docs/space-marine-command-delay-design-v2.md` is superseded. Do not implement from it.
 
 If a referenced document is missing, create the smallest useful version before implementing gameplay systems.
 
@@ -36,19 +37,17 @@ If a referenced document is missing, create the smallest useful version before i
 ### Allowed in current phase
 
 - grid/domain model
-- command queue
-- delay calculation
-- HOLD intent
-- PUSH intent
-- morale
-- suppression
-- bounded drift
+- order timeline
+- fixed delay per squad
+- visible enemy attacks
+- timeline slip
 - deterministic tests
 - explainability logs
 - first mission test harness
 
 ### Not allowed unless explicitly requested
 
+- morale, suppression, or random drift
 - campaign
 - progression
 - inventory
@@ -56,7 +55,7 @@ If a referenced document is missing, create the smallest useful version before i
 - skill trees
 - cinematic story
 - large lore systems
-- procedural generation
+- procedural generation beyond simple seeded maps
 - multiplayer
 - decorative UI polish
 - broad engine-specific rewrites
@@ -75,7 +74,7 @@ domain/
   value objects
   combat rules
   command delay rules
-  drift/failure rules
+  timeline slip rules
 
 application/
   use cases
@@ -107,8 +106,7 @@ If randomness is required:
 - inject a random provider
 - allow fixed seed
 - expose deterministic mode for tests
-- keep drift bounded
-- log drift reason and outcome
+- use it only for maps, enemy decisions, and arrivals, never for player orders
 
 Do not hide randomness inside domain entities.
 
@@ -116,22 +114,15 @@ Do not hide randomness inside domain entities.
 
 ## 6. Explainability Rules
 
-Any command delay, drift, degradation, or failure must produce explainability data.
+Any slipped, blocked, or out-of-range order must tell the player why.
 
 Minimum log fields:
 
 ```text
-command_id
-intent_type
-issued_turn
-execute_turn
-delay_total
-delay_breakdown
-morale_before
-suppression_before
-drift_triggered
-failure_triggered
+turn
+unit
 reason
+turns_moved (for a slip)
 ```
 
 If the player cannot understand the failure, the system fails the harness.
@@ -144,14 +135,12 @@ Every gameplay rule added must include tests.
 
 Prioritize tests for:
 
-- base delay
-- distance delay
-- morale delay
-- suppression delay
-- execute turn calculation
-- command queue eligibility
-- drift trigger boundaries
-- failure trigger boundaries
+- locked and open turns per squad
+- slip from damage and jamming
+- slip limits per turn
+- push, pit, and collision results
+- win and loss checks
+- same seed and plan give the same result
 - explainability log presence
 
 Do not add mechanics without tests unless explicitly creating a throwaway spike.
@@ -165,8 +154,8 @@ Use small tasks.
 Good task:
 
 ```text
-Implement command delay calculation from docs/02-combat-spec.md.
-Add unit tests for base, distance, morale, and suppression modifiers.
+Implement timeline slip from docs/02-combat-spec.md.
+Add unit tests for damage, jamming, and the once-per-turn limit.
 Do not touch UI.
 ```
 
@@ -200,7 +189,7 @@ A task is complete only when:
 - implementation follows docs
 - out-of-scope systems were not added
 - new behavior is tested
-- logs explain delay/drift/failure
+- logs explain slipped and failed orders
 - remaining blockers are documented
 
 ---

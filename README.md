@@ -10,7 +10,7 @@ This project is not yet a full game. It is a combat-slice experiment.
 
 ## 1. Project Goal
 
-Build a small sci-fi squad tactics prototype where the player issues intent-based commands instead of directly controlling every unit action.
+Build a small sci-fi squad tactics prototype where the player schedules squad orders turns ahead and pushes back the enemy's timeline.
 
 The first playable slice must validate:
 
@@ -24,30 +24,21 @@ The prototype should prove whether command friction can be fun, readable, and re
 
 ## 2. Current Design Pillars
 
-### Intent-based control
+### Visible timeline
 
-The player gives squad-level intentions such as:
-
-- HOLD
-- PUSH
-- SUPPRESS
+Enemy attacks and player orders share one timeline. The player sees where and when each announced attack will land.
 
 ### Command delay
 
-Commands do not execute instantly. Delay is calculated from readable battlefield causes such as:
+Orders are set 1 or 2 turns ahead, depending on the squad. Nearer turns are locked.
 
-- distance
-- suppression
-- morale
-- communication state
+### Timeline slip
 
-### Bounded drift
-
-Plans may distort under pressure, but not randomly or unfairly.
+Damage pushes a squad's later orders back 1 turn. Hitting or jamming an enemy pushes its attack back. Player orders never fail by chance.
 
 ### Explainable failure
 
-When a command is delayed, degraded, or ignored, the system must log why.
+When an order slips or cannot be carried out, the game must say why.
 
 ---
 
@@ -93,7 +84,8 @@ Before implementing, read these documents in order:
 3. `docs/02-combat-spec.md`
 4. `docs/03-first-mission-spec.md`
 5. `docs/04-test-cases.md`
-6. `docs/space-marine-command-delay-design-v2.md`
+
+`docs/space-marine-command-delay-design-v2.md` is superseded and kept for history.
 
 The docs define the harness. Implementation must serve the harness, not expand beyond it.
 
@@ -104,18 +96,16 @@ The docs define the harness. Implementation must serve the harness, not expand b
 ### Include
 
 - one small combat map
-- one squad
-- two or three enemy types
-- command queue
-- command delay calculation
-- morale
-- suppression
-- drift
+- three squads
+- three enemy types
+- order timeline with fixed delay
+- timeline slip
 - tests for core rules
 - explainability logs
 
 ### Exclude
 
+- morale, suppression, and random drift
 - campaign
 - progression
 - inventory
@@ -123,7 +113,7 @@ The docs define the harness. Implementation must serve the harness, not expand b
 - cinematic story
 - large class system
 - multiplayer
-- procedural generation
+- procedural generation beyond simple seeded maps
 - decorative UI polish
 
 ---
@@ -134,13 +124,10 @@ The first engineering target is not visuals.
 
 The first target is a deterministic, testable domain model for:
 
-- command creation
-- delay calculation
-- command scheduling
-- command execution eligibility
-- morale modifiers
-- suppression modifiers
-- drift/failure boundaries
+- order scheduling and locked turns
+- order execution
+- enemy attack announcements
+- timeline slip
 - explainability logs
 
 ---
@@ -178,7 +165,7 @@ Ask Codex to implement one harness-bounded unit at a time.
 Good:
 
 ```text
-Implement command delay calculation and tests based on docs/02-combat-spec.md.
+Implement timeline slip and tests based on docs/02-combat-spec.md.
 Do not add UI.
 ```
 
